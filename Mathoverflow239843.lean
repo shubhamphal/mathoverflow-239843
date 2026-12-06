@@ -78,8 +78,13 @@ namespace Mathoverflow239843
 
 open CategoryTheory
 open Function (Bijective Injective Surjective Exact bijective_iff_has_inverse)
-open TensorProduct (induction_on tmul_add add_tmul tmul_zero zero_tmul smul_tmul smul_tmul'
+open TensorProduct (tmul_add add_tmul tmul_zero zero_tmul smul_tmul smul_tmul'
   tmul_smul tmul_sub sum_tmul tmul_sum lid rid lid_tmul rid_tmul sub_tmul)
+@[elab_as_elim] private theorem tpInd {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
+  [AddCommMonoid N] [Module R M] [Module R N] {motive : TensorProduct R M N → Prop}
+  (z : TensorProduct R M N) (_ : motive 0) (htm : ∀ x y, motive (TensorProduct.tmul R x y))
+  (hadd : ∀ x y, motive x → motive y → motive (x + y)) : motive z :=
+  TensorProduct.inductionOn z htm hadd
 open TensorProduct.AlgebraTensorModule (assoc cancelBaseChange assoc_symm_tmul
   cancelBaseChange_symm_tmul)
 open LinearMap (lTensor rTensor ker range mem_ker mem_range ker_eq_bot range_eq_top lTensor_tmul
@@ -505,7 +510,7 @@ private theorem p2a {R S T M N P : Type u} [CommRing R] [CommRing S] [CommRing T
       ((TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl T T) eF).trans (p0f S T N).symm)
   let h4 : M ⊗[R] T ≃ₗ[T] N ⊗[S] T := h3.symm.trans h6
   have h5 : linSemi χ h = (linSemi ψ g).comp h4.toLinearMap := by
-    apply LinearMap.ext; intro z; refine induction_on z ?_ ?_ ?_
+    apply LinearMap.ext; intro z; refine tpInd z ?_ ?_ ?_
     · rw [map_zero, map_zero]
     · intro m t; have h1 : linSemi χ h (m ⊗ₜ[R] t) = t • g (f m) := by
         rw [p0j, hh]
@@ -529,7 +534,7 @@ private theorem p3c {R M : Type u} [CommRing R]
   [AddCommGroup M] [Module R M] (φ : R →+* R) (hφ : φ = RingHom.id R)
   (f : M →ₛₗ[φ] M) (hf : ∀ x, f x = x) : Bijective (linSemi φ f) := by
   subst hφ; have heq : ⇑(linSemi (RingHom.id R) f) = ⇑(rid R M) := by
-    funext z; refine induction_on z ?_ ?_ ?_
+    funext z; refine tpInd z ?_ ?_ ?_
     · rw [map_zero, map_zero]
     · intro m r; rw [p0j, hf, rid_tmul]
     · intro u v hu hv; rw [map_add, map_add, hu, hv]
@@ -784,7 +789,7 @@ private theorem p0y {A : Type u} [CommRing A] {B : TruncCosimplicialAlg A} {M N 
   app m (M.map f x) = N.map f (app n x) := by
   have hs0 : ∀ y : M.obj 1, app 0 (M.s0 y) = N.s0 (app 1 y) := by
     let : Algebra (B.obj 0) (B.obj 1) := B.d0.toAlgebra; intro y
-    obtain ⟨t, rfl⟩ := (M.isCocartesian deltaMap0).2 y; refine induction_on t ?_ ?_ ?_
+    obtain ⟨t, rfl⟩ := (M.isCocartesian deltaMap0).2 y; refine tpInd t ?_ ?_ ?_
     · simp only [map_zero]
     · intro x b; rw [p0j, LinearMap.map_smul, map_smulₛₗ M.s0, map_smulₛₗ N.s0, LinearMap.map_smul]
       change B.s0 b • app 0 (M.s0 (M.d0 x)) = B.s0 b • N.s0 (app 1 (M.d0 x))
@@ -827,7 +832,7 @@ private theorem p0s {A : Type u} [CommRing A]
       let e1 : M.obj 1 ≃ₗ[B.obj 1] N.obj 1 := eM.symm.trans (h4.trans eN)
       have heq : φ.app 1 = e1.toLinearMap := by
         apply LinearMap.ext; intro z; obtain ⟨t, rfl⟩ := eM.surjective z
-        refine induction_on t ?_ ?_ ?_
+        refine tpInd t ?_ ?_ ?_
         · rw [map_zero, map_zero, map_zero]
         · intro m b; have hL : φ.app 1 (eM (m ⊗ₜ[B.obj 0] b)) = b • N.d0 (φ.app 0 m) := by
             change φ.app 1 (linSemi B.d0.toRingHom M.d0 (m ⊗ₜ[B.obj 0] b)) = _
@@ -871,7 +876,7 @@ theorem pbObj_smul {A : Type u} [CommRing A]
   ((B.map f).toRingHom r) (lTensor P (B.map f).toLinearMap x) := by
   let h3 := @SMul.smul (B.obj n) (P ⊗[A] B.obj n) (rtMod A (B.obj n) P).toSMul
   let h4 := @SMul.smul (B.obj m) (P ⊗[A] B.obj m) (rtMod A (B.obj m) P).toSMul
-  refine induction_on x ?_ ?_ ?_
+  refine tpInd x ?_ ?_ ?_
   · have hN : h3 r 0 = 0 := (rtMod A (B.obj n) P).smul_zero r
     have hM : h4 ((B.map f).toRingHom r) 0 = 0 := (rtMod A (B.obj m) P).smul_zero _
     change lTensor P (B.map f).toLinearMap (h3 r 0) =
@@ -930,9 +935,9 @@ theorem pbObj_cocart {A : Type u} [CommRing A]
   let h3 : (P ⊗[A] B.obj n) ⊗[B.obj n] B.obj m ≃ₗ[B.obj m] P ⊗[A] B.obj m :=
     p0a A (B.obj n) (B.obj m) P
   have heq : linSemi (B.map f).toRingHom (pbTrans B P f) = h3.toLinearMap := by
-    apply LinearMap.ext; intro w; refine induction_on w ?_ ?_ ?_
+    apply LinearMap.ext; intro w; refine tpInd w ?_ ?_ ?_
     · rw [map_zero, map_zero]
-    · intro x c; refine induction_on x ?_ ?_ ?_
+    · intro x c; refine tpInd x ?_ ?_ ?_
       · rw [zero_tmul, map_zero, map_zero]
       · intro p b; rw [p0j]
         change @SMul.smul (B.obj m) (P ⊗[A] B.obj m) (rtMod A (B.obj m) P).toSMul c
@@ -962,7 +967,7 @@ theorem pbMap_smul {A P Q : Type u} [CommRing A]
   let h3 := @SMul.smul (B.obj n) (Q ⊗[A] B.obj n) (rtMod A (B.obj n) Q).toSMul
   have h : ∀ w : P ⊗[A] B.obj n, rTensor (B.obj n) g (h4 r w) =
         h3 r (rTensor (B.obj n) g w) := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · have hP : h4 r 0 = 0 := (rtMod A (B.obj n) P).smul_zero r
       have hQ : h3 r 0 = 0 := (rtMod A (B.obj n) Q).smul_zero r; rw [hP, map_zero, hQ]
     · intro p s; change rTensor (B.obj n) g
@@ -1141,7 +1146,7 @@ theorem counit_smul {A : Type u} [CommRing A]
     @SMul.smul (B.obj n) (globalSectionsSubmodule M ⊗[A] B.obj n) h4.toSMul
   have h : ∀ w : globalSectionsSubmodule M ⊗[A] B.obj n,
       counitLin M n (h3 r w) = r • counitLin M n w := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · have h0 : h3 r 0 = 0 := h4.smul_zero r; rw [h0, map_zero, smul_zero]
     · intro x b; have ht : h3 r (x ⊗ₜ[A] b) = x ⊗ₜ[A] (r * b) := q03 r x b
       rw [ht, p0c, p0c]; exact mul_smul r b _
@@ -1165,7 +1170,7 @@ theorem counit_app_nat {A : Type u} [CommRing A]
   have hd0 : ∀ u : globalSectionsSubmodule M ⊗[A] B.obj 0, counitLin M 1
         (lTensor (globalSectionsSubmodule M) B.d0.toLinearMap u) =
       M.d0 (counitLin M 0 u) := by
-    intro u; refine induction_on u ?_ ?_ ?_
+    intro u; refine tpInd u ?_ ?_ ?_
     · rw [map_zero, map_zero, map_zero, map_zero]
     · intro x b; rw [lTensor_tmul, p0c, p0c]
       change B.d0 b • M.d0 x.1 = M.d0 (b • M.map (𝟙 0) x.1); rw [M.map_id, map_smulₛₗ M.d0]; rfl
@@ -1173,7 +1178,7 @@ theorem counit_app_nat {A : Type u} [CommRing A]
   have hd1 : ∀ u : globalSectionsSubmodule M ⊗[A] B.obj 0, counitLin M 1
         (lTensor (globalSectionsSubmodule M) B.d1.toLinearMap u) =
       M.d1 (counitLin M 0 u) := by
-    intro u; refine induction_on u ?_ ?_ ?_
+    intro u; refine tpInd u ?_ ?_ ?_
     · rw [map_zero, map_zero, map_zero, map_zero]
     · intro x b; rw [lTensor_tmul, p0c, p0c]
       change B.d1 b • M.d0 x.1 = M.d1 (b • M.map (𝟙 0) x.1); rw [M.map_id, map_smulₛₗ M.d1]
@@ -1195,7 +1200,7 @@ theorem counit_nat {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
   let : Module A (N.obj n) := restrictModuleA N n
   have h : ∀ w : globalSectionsSubmodule M ⊗[A] B.obj n,
       counitLin N n (rTensor (B.obj n) (globalSectionsMap φ) w) = φ.app n (counitLin M n w) := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · rw [map_zero, map_zero, map_zero, map_zero]
     · intro x b; rw [rTensor_tmul, p0c, p0c, (φ.app n).map_smul]
       exact congrArg (b • ·) (φ.naturality (baseDeltaHom n) x.1).symm
@@ -1220,7 +1225,7 @@ theorem adj_tri_l {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A) :
   let uP : P →ₗ[A] globalSectionsSubmodule (pullbackObj B P) := ((descentUnit B).app P).hom
   have h : ∀ w : (P : Type u) ⊗[A] B.obj n,
       counitLin (pullbackObj B P) n (rTensor (B.obj n) uP w) = w := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · rw [map_zero, map_zero]; rfl
     · intro p b; rw [rTensor_tmul, p0c]; change @SMul.smul (B.obj n) ((P : Type u) ⊗[A] B.obj n)
           (rtMod A (B.obj n) P).toSMul b
@@ -1428,7 +1433,7 @@ theorem unit_isIso_iff_pure_and_quotDiff {A : Type u} [CommRing A] (B : TruncCos
           rw [mem_ker, lTensor_tmul, mem_ker.mp hb, tmul_zero]
         rw [hA, mem_range] at h1; obtain ⟨z, hz⟩ := h1; refine ⟨lid A A z, ?_⟩
         have := congrArg (lid A (B.obj 0)) hz; rw [lid_tmul, one_smul] at this; rw [← this]
-        refine induction_on z ?_ ?_ ?_
+        refine tpInd z ?_ ?_ ?_
         · simp only [map_zero]
         · intro a c; simp only [lid_tmul, lTensor_tmul, map_smul, linearMap_apply]
         · intro u v hu hv; simp only [map_add, hu, hv]
@@ -1486,7 +1491,7 @@ private noncomputable def p2j {A : Type u} [CommRing A]
           map_add' := fun a b => by
             simp only [Prod.fst_add, Prod.snd_add, show a.1 + b.1 - w * (a.2 + b.2) =
               (a.1 - w * a.2) + (b.1 - w * b.2) by ring, tmul_add]; abel }
-      refine bijective_iff_has_inverse.mpr ⟨inv, fun t => induction_on t
+      refine bijective_iff_has_inverse.mpr ⟨inv, fun t => tpInd t
         (by rw [map_zero, map_zero]) (fun p r => by
           change ((1, 0) : B.obj 0 × B.obj 0) ⊗ₜ (r * (φ p.1 + w * φ p.2) - w * (r * φ p.2)) +
             ((0, 1) : B.obj 0 × B.obj 0) ⊗ₜ (r * φ p.2) = p ⊗ₜ r
@@ -1571,7 +1576,7 @@ theorem effectiveDescent_imp_pureExactDifference {A : Type u} [CommRing A]
       obtain ⟨t, ht⟩ := hbij.2 (e0.symm (0, 1))
       have h3 : ∀ w : globalSectionsSubmodule M ⊗[A] B.obj 0, (e0 (counitLin M 0 w)).2 ∈
             Ideal.map (algebraMap A (B.obj 0)) J := by
-        intro w; refine induction_on w ?_ ?_ ?_
+        intro w; refine tpInd w ?_ ?_ ?_
         · rw [map_zero, map_zero]; exact zero_mem _
         · intro x r; obtain ⟨a, ha2, haz⟩ := hsec x; have haJ : a ∈ J := ⟨(e0 x.1).1, haz⟩
           have hc : (e0 (counitLin M 0 (x ⊗ₜ[A] r))).2 = r * algebraMap A (B.obj 0) a := by
@@ -1791,7 +1796,7 @@ theorem pbCoact_smul (A B₀ P : Type u) [CommRing A] [CommRing B₀] [Algebra A
   let : Module A (PbCarrier A B₀ P) := compHom (PbCarrier A B₀ P) (algebraMap A B₀)
   have h : ∀ w : P ⊗[A] B₀, pbCoactA A B₀ P (r • (show PbCarrier A B₀ P from w)) =
         r • pbCoactA A B₀ P w := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · exact ((congrArg (pbCoactA A B₀ P)
         (smul_zero r : r • (0 : PbCarrier A B₀ P) = 0)).trans (map_zero _)).trans
         (smul_zero r).symm
@@ -1820,7 +1825,7 @@ theorem pbCoact_counit (A B₀ P : Type u) [CommRing A] [CommRing B₀] [Algebra
   have : IsScalarTower A B₀ (PbCarrier A B₀ P) := p0x
   have h : ∀ w : P ⊗[A] B₀, smulTensor A B₀ (PbCarrier A B₀ P) (pbCoactA A B₀ P w) =
         (show PbCarrier A B₀ P from w) := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · rw [map_zero, map_zero]; rfl
     · intro p b
       change @SMul.smul B₀ (P ⊗[A] B₀) (rtMod A B₀ P).toSMul b (p ⊗ₜ[A] (1 : B₀)) = p ⊗ₜ[A] b
@@ -1842,7 +1847,7 @@ theorem pbCoact_cocycle (A B₀ P : Type u) [CommRing A] [CommRing B₀] [Algebr
   have : IsScalarTower A B₀ (PbCarrier A B₀ P) := p0x; intro co
   have h : ∀ w : P ⊗[A] B₀, lTensor B₀ (co.restrictScalars A) (pbCoactA A B₀ P w) =
         insMidUnit A B₀ (PbCarrier A B₀ P) (pbCoactA A B₀ P w) := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · rw [map_zero, map_zero, map_zero]
     · intro _ _; rfl
     · intro u v hu hv; rw [map_add, map_add, map_add, hu, hv]
@@ -1869,7 +1874,7 @@ theorem pbDatum_smul (A B₀ : Type u) [CommRing A] [CommRing B₀] [Algebra A B
   let h4 := @SMul.smul B₀ (P ⊗[A] B₀) (rtMod A B₀ P).toSMul
   let h3 := @SMul.smul B₀ (Q ⊗[A] B₀) (rtMod A B₀ Q).toSMul
   have h : ∀ w : P ⊗[A] B₀, rTensor B₀ g (h4 r w) = h3 r (rTensor B₀ g w) := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · rw [(show h4 r 0 = 0 from (rtMod A B₀ P).smul_zero r), map_zero,
         (show h3 r 0 = 0 from (rtMod A B₀ Q).smul_zero r)]
     · intro p b
@@ -1902,7 +1907,7 @@ theorem pbDatum_comm (A B₀ : Type u) [CommRing A] [CommRing B₀] [Algebra A B
   have : IsScalarTower A B₀ (pbDatum A B₀ Q).obj := p0x; intro gB
   have h : ∀ w : P ⊗[A] B₀, lTensor B₀ (gB.restrictScalars A) (pbCoactA A B₀ P w) =
         pbCoactA A B₀ Q (rTensor B₀ g w) := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · rw [map_zero, map_zero, map_zero]; rfl
     · intro p b; rw [rTensor_tmul]; rfl
     · intro u v hu hv; have h1 : lTensor B₀ (gB.restrictScalars A) (pbCoactA A B₀ P (u + v)) =
@@ -2002,14 +2007,14 @@ private noncomputable def p2v {A B₀ : Type u} [CommRing A] [CommRing B₀] [Al
   (s : CharacterModule A →ₗ[A] CharacterModule B₀) (P : Type u) [AddCommGroup P] [Module A P] :
   CharacterModule P →ₗ[A] CharacterModule (P ⊗[A] B₀) where
   toFun := p1h s
-  map_add' α₁ α₂ := DFunLike.ext _ _ fun z => induction_on z
+  map_add' α₁ α₂ := DFunLike.ext _ _ fun z => tpInd z
     (by change p1h s _ 0 = p1h s α₁ 0 + p1h s α₂ 0; simp only [map_zero, add_zero])
     (fun p b => DFunLike.congr_fun (s.map_add (p1z α₁ p) (p1z α₂ p)) b)
     (fun x y h₁ h₂ => by
       change p1h s _ (x + y) = p1h s α₁ (x + y) + p1h s α₂ (x + y)
       rw [map_add, h₁, h₂]; change (p1h s α₁ x + p1h s α₂ x) +
         (p1h s α₁ y + p1h s α₂ y) = _; rw [map_add, map_add]; abel)
-  map_smul' a α := DFunLike.ext _ _ fun z => induction_on z
+  map_smul' a α := DFunLike.ext _ _ fun z => tpInd z
     (by change p1h s _ 0 = p1h s α (a • 0); simp only [smul_zero, map_zero])
     (fun p b => by
       rw [RingHom.id_apply, CharacterModule.smul_apply, smul_tmul']
@@ -2037,7 +2042,7 @@ private theorem p2g {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
       exact congrArg α (one_smul A m)
   have h3 : ∀ (β : CharacterModule (B₀ ⊗[A] D.obj)) (z : D.obj ⊗[A] B₀),
       p2v s (B₀ ⊗[A] D.obj) β (rTensor B₀ f z) = sL (CharacterModule.dual f β) z :=
-    fun β z => induction_on z (by simp only [map_zero])
+    fun β z => tpInd z (by simp only [map_zero])
       (fun m b => by
         rw [rTensor_tmul]; change s (p1z β (f m)) b = s (p1z _ m) b
         refine DFunLike.congr_fun (congrArg s (DFunLike.ext _ _ fun a => ?_)) b
@@ -2064,7 +2069,7 @@ private theorem p2g {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
     (fun _ _ _ => by rw [map_smul, smul_neg])
     (fun _ _ _ => by rw [map_add, LinearMap.add_apply, neg_add])
     (fun _ _ _ => by rw [map_smul, LinearMap.smul_apply, smul_neg]))
-  have h7 : ∀ z, rTensor B₀ f (H z) = 0 := fun z => induction_on z (by simp only [map_zero])
+  have h7 : ∀ z, rTensor B₀ f (H z) = 0 := fun z => tpInd z (by simp only [map_zero])
     (fun m d => by
       let pr : B₀ ⊗[A] (B₀ ⊗[A] D.obj) →ₗ[A] (B₀ ⊗[A] D.obj) ⊗[A] B₀ :=
         TensorProduct.lift (mk₂ A (fun u t => t ⊗ₜ[A] (u * d))
@@ -2073,7 +2078,7 @@ private theorem p2g {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
           (fun _ x y => add_tmul x y _) (fun a _ x => smul_tmul' a x _))
       have hd : ∀ w, rTensor B₀ f (sw d w) =
           pr (lTensor B₀ (D.coact.restrictScalars A) w) - pr (insMidUnit A B₀ D.obj w) := fun w =>
-        induction_on w (by simp only [map_zero, sub_self])
+        tpInd w (by simp only [map_zero, sub_self])
           (fun u n => by change f n ⊗ₜ[A] (u * d) = D.coact n ⊗ₜ[A] _ - ((1 : B₀) ⊗ₜ[A] n) ⊗ₜ[A] _
                          rw [← sub_tmul]; rfl)
           (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂]; abel)
@@ -2130,7 +2135,7 @@ private theorem p2g {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
       (fun m₁ m₂ b => by change sL (lα b) (H ((m₁ + m₂) ⊗ₜ[A] 1)) = sL (lα b) _ + sL (lα b) _
                          rw [add_tmul, map_add, map_add])
       (fun a m b => (hτs a b m).symm),
-      DFunLike.ext _ _ fun w => induction_on w (by simp only [map_zero])
+      DFunLike.ext _ _ fun w => tpInd w (by simp only [map_zero])
         (fun x b => by
           change sL (lα b) (H (x.1 ⊗ₜ[A] 1)) = ξ (x ⊗ₜ[A] b)
           rw [h8, h5]; exact DFunLike.congr_fun (hlα b) x)
@@ -2155,7 +2160,7 @@ private theorem p2g {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
       (fun a w b => by
         change sL (α b) (K1 ((a • w) ⊗ₜ[A] 1)) = sL (α (a • b)) (K1 (w ⊗ₜ[A] 1))
         rw [α.map_smul, sL.map_smul, ← smul_tmul', K1.map_smul]; rfl)
-    have hζη : ∀ t, ζ (rTensor B₀ f t) = η t := fun t => induction_on t (by simp only [map_zero])
+    have hζη : ∀ t, ζ (rTensor B₀ f t) = η t := fun t => tpInd t (by simp only [map_zero])
       (fun m b => by
         change sL (α b) (K1 (rTensor B₀ f (m ⊗ₜ[A] 1))) = η (m ⊗ₜ[A] b)
         rw [hHK, map_sub, h5, h4 (α b) (DFunLike.ext _ _ fun x => by
@@ -2170,14 +2175,14 @@ private theorem p2g {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
   have hμε : μ'.comp (rTensor B₀ N.subtype) = ε := TensorProduct.ext' fun _ _ => rfl
   have hμH : ∀ m, μ' (H (m ⊗ₜ[A] 1)) = m := fun m => Eq.trans
     (show μ' (sw 1 (D.coact m)) = smulTensor A B₀ D.obj (D.coact m) from
-      induction_on (D.coact m) (by simp only [map_zero])
+      tpInd (D.coact m) (by simp only [map_zero])
         (fun b n => by change (b * 1) • n = b • n; rw [mul_one])
         (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])) (D.counit m)
-  have hHμ : ∀ z, H (μ' z ⊗ₜ[A] 1) = H z := fun z => induction_on z
+  have hHμ : ∀ z, H (μ' z ⊗ₜ[A] 1) = H z := fun z => tpInd z
     (by simp only [map_zero, zero_tmul])
     (fun m d => by
       change sw 1 (D.coact (d • m)) = sw d (D.coact m); rw [D.coact.map_smul]
-      exact induction_on (D.coact m) (by simp only [smul_zero, map_zero])
+      exact tpInd (D.coact m) (by simp only [smul_zero, map_zero])
         (fun b n => by
           rw [smul_tmul', smul_eq_mul]; change n ⊗ₜ[A] (d * b * 1) = n ⊗ₜ[A] (b * d)
           rw [mul_one, mul_comm])
@@ -2186,7 +2191,7 @@ private theorem p2g {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
   refine ⟨fun t₁ t₂ ht => sub_eq_zero.mp (hinj (by
       set t := t₁ - t₂; rw [map_zero]
       have hHt : H (rTensor B₀ N.subtype t) = rTensor B₀ N.subtype t :=
-        induction_on t (by simp only [map_zero]) h8 (fun _ _ h₁ h₂ => by simp only [map_add, h₁,
+        tpInd t (by simp only [map_zero]) h8 (fun _ _ h₁ h₂ => by simp only [map_add, h₁,
           h₂])
       rw [← hHt, ← hHμ, show μ' (rTensor B₀ N.subtype t) = 0 by
         rw [← LinearMap.comp_apply, hμε, map_sub, ht, sub_self], zero_tmul, map_zero])),
@@ -2214,7 +2219,7 @@ theorem olivier_pure_descent_iff (A B₀ : Type u) [CommRing A] [CommRing B₀] 
     have hf0 : (descentPullback A B₀).map fP = (descentPullback A B₀).map 0 :=
       p0g fun z => by
         have hz : ∀ w : A ⊗[A] B₀, rTensor B₀ (toSpanSingleton A P p) w = 0 := fun w =>
-          induction_on w (map_zero _) (fun a b => by
+          tpInd w (map_zero _) (fun a b => by
             rw [rTensor_tmul, toSpanSingleton_apply,
               show (a • p) ⊗ₜ[A] b = @SMul.smul B₀ (P ⊗[A] B₀) (rtMod A B₀ P).toSMul
                 (algebraMap A B₀ a * b) (p ⊗ₜ[A] 1) by
@@ -2239,7 +2244,7 @@ theorem olivier_pure_descent_iff (A B₀ : Type u) [CommRing A] [CommRing B₀] 
       let εB : (pbDatum A B₀ (h3 D)).obj →ₗ[B₀] D.obj :=
         { toFun := εA, map_add' := map_add εA
           map_smul' := fun r z => by
-            have h : ∀ w : h3 D ⊗[A] B₀, εA (rs r w) = r • εA w := fun w => induction_on w
+            have h : ∀ w : h3 D ⊗[A] B₀, εA (rs r w) = r • εA w := fun w => tpInd w
               (by rw [show rs r 0 = 0 from (rtMod A B₀ _).smul_zero r, map_zero, smul_zero])
               (fun x b => by rw [show rs r _ = _ from q03 r x b]; exact mul_smul r b x.1)
               (fun u v hu hv => by
@@ -2251,7 +2256,7 @@ theorem olivier_pure_descent_iff (A B₀ : Type u) [CommRing A] [CommRing B₀] 
       have hcomm : ∀ z, lTensor B₀ (εB.restrictScalars A) ((pbDatum A B₀ (h3 D)).coact z) =
           D.coact (εB z) := fun z => by
         let lε := lTensor B₀ (εB.restrictScalars A); let pc := pbCoactA A B₀ (h3 D)
-        have h : ∀ w, lε (pc w) = D.coact (εA w) := fun w => induction_on w
+        have h : ∀ w, lε (pc w) = D.coact (εA w) := fun w => tpInd w
           ((congrArg lε (map_zero pc)).trans ((map_zero lε).trans
             ((congrArg D.coact (map_zero εA)).trans (map_zero D.coact)).symm))
           (fun x b => by
@@ -2296,7 +2301,7 @@ theorem olivier_pure_descent_iff (A B₀ : Type u) [CommRing A] [CommRing B₀] 
             by rw [lTensor_tmul, lTensor_tmul, linearMap_apply, map_one]
                exact congrArg val hp)), fun x => ?_⟩
       have h6 : ∀ z : P ⊗[A] B₀, (φ.hom.hom (rTensor B₀ (ηL P) z) : P ⊗[A] B₀) = z := fun z =>
-        induction_on z ((congrArg φ.hom.hom (map_zero _)).trans (map_zero φ.hom.hom))
+        tpInd z ((congrArg φ.hom.hom (map_zero _)).trans (map_zero φ.hom.hom))
           (fun p b => by
             rw [rTensor_tmul, hφ]; exact (q03 b p (1 : B₀)).trans (by rw [mul_one]))
           (fun u v hu hv => ((congrArg φ.hom.hom (map_add _ u v)).trans
@@ -2346,7 +2351,7 @@ theorem olivier_pure_descent_iff (A B₀ : Type u) [CommRing A] [CommRing B₀] 
           let ηQ := ofBijective (ηL Q) (hη_bij Q)
           let pr : (P : Type u) →ₗ[A] Q := ηQ.symm.toLinearMap.comp ((h4 α).comp (ηL P))
           refine p0g fun z => (show ∀ w : (P : Type u) ⊗[A] B₀,
-              (rTensor B₀ pr w : (pbDatum A B₀ Q).obj) = α.hom w from fun w => induction_on w
+              (rTensor B₀ pr w : (pbDatum A B₀ Q).obj) = α.hom w from fun w => tpInd w
             (by rw [map_zero]; exact (map_zero α.hom).symm)
             (fun p b => by
               have hs : ∀ {X : Type u} [AddCommGroup X] [Module A X] (u : X),
@@ -2440,7 +2445,7 @@ theorem resFd0_smul {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
     resCoact B D (D.coact (r • m)) = @SMul.smul (B.obj 1) (D.obj ⊗[B.obj 0] B.obj 1)
         (rtMod (B.obj 0) (B.obj 1) D.obj).toSMul (B.d0 r) (resCoact B D (D.coact m)) := by
   let : Module A D.obj := D.moduleA; let : Algebra (B.obj 0) (B.obj 1) := B.d1.toAlgebra
-  rw [D.coact.map_smul]; refine induction_on (D.coact m) ?_ ?_ ?_
+  rw [D.coact.map_smul]; refine tpInd (D.coact m) ?_ ?_ ?_
   · rw [smul_zero, map_zero]; exact ((rtMod (B.obj 0) (B.obj 1) D.obj).smul_zero (B.d0 r)).symm
   · intro b n; rw [smul_tmul', smul_eq_mul]
     change n ⊗ₜ[B.obj 0] B.d0 (r * b) = @SMul.smul (B.obj 1) (D.obj ⊗[B.obj 0] B.obj 1)
@@ -2470,7 +2475,7 @@ theorem resFs0_smul {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
   let : Algebra (B.obj 0) (B.obj 1) := B.d1.toAlgebra
   let h3 := @SMul.smul (B.obj 1) (D.obj ⊗[B.obj 0] B.obj 1)
     (rtMod (B.obj 0) (B.obj 1) D.obj).toSMul
-  intro z; refine induction_on z ?_ ?_ ?_
+  intro z; refine tpInd z ?_ ?_ ?_
   · change resS0 B D (h3 y 0) = _
     rw [(show h3 y 0 = 0 from (rtMod _ _ _).smul_zero y), map_zero, smul_zero]
   · intro m c; rw [q03]; change B.s0 (y * c) • m = B.s0 y • (B.s0 c • m); rw [map_mul, mul_smul]
@@ -2486,7 +2491,7 @@ theorem resFs0_fd0 {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
   let : Algebra (B.obj 0) (B.obj 1) := B.d1.toAlgebra
   have h3 : ∀ w : B.obj 0 ⊗[A] D.obj, resS0 B D (resCoact B D w) =
         smulTensor A (B.obj 0) D.obj w := by
-    intro w; refine induction_on w ?_ ?_ ?_
+    intro w; refine tpInd w ?_ ?_ ?_
     · rw [map_zero, map_zero, map_zero]
     · intro b n; change B.s0 (B.d0 b) • n = b • n; rw [B.s0_d0]
     · intro u v hu hv; rw [map_add, map_add, map_add, hu, hv]
@@ -2522,13 +2527,13 @@ private noncomputable def p3d {A B₀ B₁ : Type u} [CommRing A] [CommRing B₀
     B₀ ⊗[A] (B₀ ⊗[A] D.obj) →+ D.obj ⊗[B₀] B₁ :=
   letI : Module A D.obj := D.moduleA; letI : Algebra B₀ B₁ := δ.toAlgebra
   liftBal (fun b => p1a D δ δ' (y * δ b))
-    (fun b₁ b₂ t => induction_on t (by simp only [map_zero, add_zero])
+    (fun b₁ b₂ t => tpInd t (by simp only [map_zero, add_zero])
       (fun c n => by
         rw [p0m D, p0m D, p0m D, map_add, mul_add, add_mul]; exact tmul_add n _ _)
       (fun x z h₁ h₂ => by
         rw [map_add (p1a D δ δ' (y * δ (b₁ + b₂))), map_add (p1a D δ δ' (y * δ b₁)),
           map_add (p1a D δ δ' (y * δ b₂)), h₁, h₂]; exact add_add_add_comm _ _ _ _))
-    (fun a b t => induction_on t (by simp only [smul_zero, map_zero])
+    (fun a b t => tpInd t (by simp only [smul_zero, map_zero])
       (fun c n => by
         rw [smul_tmul', p0m D, p0m D]
         simp only [smul_def, map_mul, δ.commutes, δ'.commutes]; congr 1; ring)
@@ -2542,7 +2547,7 @@ private theorem p2b {A B₀ B₁ : Type u} [CommRing A] [CommRing B₀] [Algebra
   let : Module A D.obj := D.moduleA; have : IsScalarTower A B₀ D.obj := p0x
   let : Algebra B₀ B₁ := δ.toAlgebra
   rw [D.cocycle m]; refine Eq.trans ?_ (congrArg (· ⊗ₜ[B₀] y) (D.counit m))
-  exact induction_on (D.coact m) (by simp only [map_zero, zero_tmul])
+  exact tpInd (D.coact m) (by simp only [map_zero, zero_tmul])
     (fun b n => by
       change n ⊗ₜ[B₀] (y * δ b * δ' 1) = (b • n) ⊗ₜ[B₀] y
       rw [map_one, mul_one, mul_comm]; exact (smul_tmul b n y).symm)
@@ -2572,12 +2577,12 @@ theorem resD0_bij {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
   let Φ := @linSemi (B.obj 0) (B.obj 1) D.obj T1 _ _ _ _ _ rm1 B.d0.toRingHom g0
   let Ψ : T1 →+ T0 := @liftBal (B.obj 0) _ D.obj (B.obj 1) T0 _ _ _ _ a1.toModule
     (fun m => { toFun := fun y => p1a D B.d0 B.d1 y (D.coact m)
-                map_zero' := induction_on (D.coact m) (map_zero _)
+                map_zero' := tpInd (D.coact m) (map_zero _)
                   (fun b n => by
                     rw [p0m D, zero_mul]
                     exact @tmul_zero (B.obj 0) _ D.obj (B.obj 1) _ _ _ a0.toModule n)
                   (fun _ _ h₁ h₂ => by rw [map_add, h₁, h₂, add_zero])
-                map_add' := fun y₁ y₂ => induction_on (D.coact m)
+                map_add' := fun y₁ y₂ => tpInd (D.coact m)
                   (by rw [map_zero, map_zero, map_zero, add_zero])
                   (fun b n => by
                     rw [p0m D, p0m D, p0m D, add_mul]
@@ -2588,7 +2593,7 @@ theorem resD0_bij {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
       (map_add (p1a D B.d0 B.d1 y) _ _))
     (fun r m y => by
       change p1a D B.d0 B.d1 y (D.coact (r • m)) = p1a D B.d0 B.d1 (B.d1 r * y) (D.coact m)
-      rw [D.coact.map_smul]; exact induction_on (D.coact m) (by simp only [smul_zero, map_zero])
+      rw [D.coact.map_smul]; exact tpInd (D.coact m) (by simp only [smul_zero, map_zero])
         (fun b n => by
           rw [smul_tmul', smul_eq_mul, p0m D, p0m D]
           exact congrArg (@TensorProduct.tmul (B.obj 0) _ D.obj (B.obj 1) _ _ _ a0.toModule n)
@@ -2599,7 +2604,7 @@ theorem resD0_bij {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
     (@p0j (B.obj 0) (B.obj 1) D.obj T1 _ _ _ _ _ rm1 B.d0.toRingHom g0 m y).trans
       (by
         let sy := @SMul.smul (B.obj 1) T1 rm1.toSMul y; let rs := p1a D B.d1 B.d0 y
-        exact (show ∀ w, sy (resCoact B D w) = rs w from fun w => induction_on w
+        exact (show ∀ w, sy (resCoact B D w) = rs w from fun w => tpInd w
           ((congrArg sy (map_zero (resCoact B D))).trans
             ((rm1.smul_zero y).trans (map_zero rs).symm))
           (fun b n => @q03 (B.obj 0) (B.obj 1) D.obj _ _ a1 _ _ y n (B.d0 b))
@@ -2607,25 +2612,25 @@ theorem resD0_bij {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
             ((rm1.smul_add y _ _).trans
               ((congrArg₂ (· + ·) hu hv).trans (map_add rs u v).symm)))) (D.coact m))
   refine bijective_iff_has_inverse.mpr ⟨Ψ, fun z => ?_, fun z => ?_⟩
-  · refine @induction_on (B.obj 0) _ D.obj (B.obj 1) _ _ _ a0.toModule (fun z => Ψ (Φ z) = z) z
+  · refine @tpInd (B.obj 0) _ D.obj (B.obj 1) _ _ _ a0.toModule (fun z => Ψ (Φ z) = z) z
       (by rw [map_zero, map_zero]) (fun m y => ?_)
       (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
     rw [hΦ]; let L := p3d D B.d0 B.d1 y; let lC := lTensor (B.obj 0) (D.coact.restrictScalars A)
     let r1 := p1a D B.d1 B.d0 y; refine Eq.trans ?_ (p2b D B.d0 B.d1 m y)
-    exact induction_on (D.coact m)
+    exact tpInd (D.coact m)
       ((congrArg Ψ (map_zero r1)).trans ((map_zero Ψ).trans
         ((congrArg L (map_zero lC)).trans (map_zero L)).symm))
       (fun _ _ => rfl)
       (fun u v h₁ h₂ => ((congrArg Ψ (map_add r1 u v)).trans ((map_add Ψ _ _).trans
         (congrArg₂ (· + ·) h₁ h₂))).trans
         ((congrArg L (map_add lC u v)).trans (map_add L _ _)).symm)
-  · refine @induction_on (B.obj 0) _ D.obj (B.obj 1) _ _ _ a1.toModule (fun z => Φ (Ψ z) = z) z
+  · refine @tpInd (B.obj 0) _ D.obj (B.obj 1) _ _ _ a1.toModule (fun z => Φ (Ψ z) = z) z
       (by rw [map_zero, map_zero]) (fun m y => ?_)
       (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
     let L := p3d D B.d1 B.d0 y
     let lC := lTensor (B.obj 0) (D.coact.restrictScalars A); let r0 := p1a D B.d0 B.d1 y
     refine Eq.trans ?_ (p2b D B.d1 B.d0 m y)
-    change Φ (r0 (D.coact m)) = L (lC (D.coact m)); exact induction_on (D.coact m)
+    change Φ (r0 (D.coact m)) = L (lC (D.coact m)); exact tpInd (D.coact m)
       ((congrArg Φ (map_zero r0)).trans ((map_zero Φ).trans
         ((congrArg L (map_zero lC)).trans (map_zero L)).symm))
       (fun b n => hΦ n (y * B.d1 b))
@@ -2645,12 +2650,12 @@ theorem resD1_bij {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
   let : Algebra (B.obj 0) (B.obj 1) := B.d1.toAlgebra; let h3 := rtMod (B.obj 0) (B.obj 1) D.obj
   let : Module (B.obj 1) (D.obj ⊗[B.obj 0] B.obj 1) := h3
   refine bijective_iff_has_inverse.mpr ⟨id, fun z => ?_, fun z => ?_⟩
-  · refine induction_on z (map_zero _) (fun m y => ?_)
+  · refine tpInd z (map_zero _) (fun m y => ?_)
       (fun u v hu hv => by rw [id, map_add]; exact congrArg₂ (· + ·) hu hv)
     rw [p0j]; change @SMul.smul (B.obj 1) (D.obj ⊗[B.obj 0] B.obj 1) h3.toSMul y
       (m ⊗ₜ[B.obj 0] (1 : B.obj 1)) = m ⊗ₜ[B.obj 0] y
     rw [q03, mul_one]
-  · refine induction_on z (map_zero _) (fun m y => ?_)
+  · refine tpInd z (map_zero _) (fun m y => ?_)
       (fun u v hu hv => by rw [id, map_add]; exact congrArg₂ (· + ·) hu hv)
     rw [id, p0j]; change @SMul.smul (B.obj 1) (D.obj ⊗[B.obj 0] B.obj 1) h3.toSMul y
       (m ⊗ₜ[B.obj 0] (1 : B.obj 1)) = m ⊗ₜ[B.obj 0] y
@@ -2704,7 +2709,7 @@ theorem resHom_smul {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
     (rtMod (B.obj 0) (B.obj 1) D.obj).toSMul
   let rE := @SMul.smul (B.obj 1) (E.obj ⊗[B.obj 0] B.obj 1)
     (rtMod (B.obj 0) (B.obj 1) E.obj).toSMul
-  intro z; refine induction_on z ?_ ?_ ?_
+  intro z; refine tpInd z ?_ ?_ ?_
   · change rTensor (B.obj 1) g.hom (rD y 0) = _
     rw [(show rD y 0 = 0 from (rtMod _ _ _).smul_zero y), map_zero]
     exact ((rtMod (B.obj 0) (B.obj 1) E.obj).smul_zero y).symm
@@ -2736,7 +2741,7 @@ theorem resHom_nat {A : Type u} [CommRing A] (B : TruncCosimplicialAlg A)
   let : Algebra (B.obj 0) (B.obj 1) := B.d1.toAlgebra
   refine p0y (resHomApp B g) (fun x => ?_) (fun _ => rfl) f z
   change rTensor (B.obj 1) g.hom (resCoact B D (D.coact x)) = resCoact B E (E.coact (g.hom x))
-  rw [← g.comm x]; refine induction_on (D.coact x)
+  rw [← g.comm x]; refine tpInd (D.coact x)
     (by rw [map_zero, map_zero, map_zero, map_zero]) (fun _ _ => rfl)
     (fun u v hu hv => by rw [map_add, map_add, map_add, map_add, hu, hv])
 /-- Restricted morphism in `CocartMod B`. -/
@@ -2801,7 +2806,7 @@ private noncomputable def p3n {A : Type u} [CommRing A] (B : TruncCosimplicialAl
         refine p0y h7 (fun w => ?_) (fun w => ?_) f z
         · have hw : ∀ t : P ⊗[A] B.obj 0, rc (h6 (pbCoactA A (B.obj 0) P t)) =
                 lTensor P B.d0.toLinearMap t := by
-            intro t; refine induction_on t
+            intro t; refine tpInd t
               ((congrArg (fun q => rc (h6 q)) (map_zero (pbCoactA A (B.obj 0) P))).trans
                 ((congrArg rc (map_zero h6)).trans
                   ((map_zero rc).trans (map_zero (lTensor P B.d0.toLinearMap)).symm)))
@@ -2817,7 +2822,7 @@ private noncomputable def p3n {A : Type u} [CommRing A] (B : TruncCosimplicialAl
         · have hw : ∀ t : P ⊗[A] B.obj 0,
               rc ((t : (pbDatum A (B.obj 0) P).obj) ⊗ₜ[B.obj 0] (1 : B.obj 1)) =
                 lTensor P B.d1.toLinearMap t := by
-            intro t; refine induction_on t ((congrArg rc (zero_tmul
+            intro t; refine tpInd t ((congrArg rc (zero_tmul
                   ((pbDatum A (B.obj 0) P).obj) (1 : B.obj 1))).trans
                 ((map_zero rc).trans (map_zero (lTensor P B.d1.toLinearMap)).symm))
               (fun p b => ?_)
@@ -2844,7 +2849,7 @@ private noncomputable def p3n {A : Type u} [CommRing A] (B : TruncCosimplicialAl
         let h5 := p0a A (B.obj 0) (B.obj 1) Q; let h4 := rTensor (B.obj 1) g.hom
         have h : ∀ w : (pbDatum A (B.obj 0) P).obj ⊗[B.obj 0] B.obj 1,
             h5 (rg w) = h4 (h8 w) := by
-          intro w; refine induction_on w
+          intro w; refine tpInd w
             ((congrArg h5 (map_zero rg)).trans ((map_zero h5).trans ((map_zero h4).symm.trans
                 (congrArg h4 (map_zero h8).symm))))
             (fun x y => ?_)
@@ -2854,7 +2859,7 @@ private noncomputable def p3n {A : Type u} [CommRing A] (B : TruncCosimplicialAl
           have hx : ∀ t : P ⊗[A] B.obj 0, h5 ((rTensor (B.obj 0) g.hom t :
                   (pbDatum A (B.obj 0) Q).obj) ⊗ₜ[B.obj 0] y) =
                 h4 (h8 (t ⊗ₜ[B.obj 0] y)) := by
-            intro t; refine induction_on t (by rw [map_zero, zero_tmul, zero_tmul,
+            intro t; refine tpInd t (by rw [map_zero, zero_tmul, zero_tmul,
                 map_zero, map_zero, map_zero])
               (fun p b => by
                 rw [rTensor_tmul, p0d, p0d, rTensor_tmul])
@@ -2947,7 +2952,7 @@ private theorem p2e {A B₀ : Type u} [CommRing A] [CommRing B₀] [Algebra A B�
       obtain ⟨c, rfl⟩ := mk_surjective R q; change S.mkQ (algebraMap A B₀ a ⊗ₜ[A] c) = 0
       rw [mkQ_apply, mk_eq_zero]; refine ⟨0, a • c, ?_⟩
       rw [zero_tmul, zero_add, algebraMap_eq_smul_one, smul_tmul])
-  refine induction_on z S.zero_mem (fun b₁ b₂ => ?_) (fun _ _ => S.add_mem)
+  refine tpInd z S.zero_mem (fun b₁ b₂ => ?_) (fun _ _ => S.add_mem)
   have h0 : TensorProduct.lift bil (R.mkQ b₁ ⊗ₜ[A] R.mkQ b₂) = 0 := by
     rw [Subsingleton.elim (R.mkQ b₁ ⊗ₜ[A] R.mkQ b₂) 0, map_zero]
   exact (mk_eq_zero S).mp h0
@@ -2961,11 +2966,11 @@ private theorem p1t {A B₀ M₀ : Type u} [CommRing A] [CommRing B₀] [Algebra
   let : Module A M₀ := compHom M₀ (algebraMap A B₀)
   have : IsScalarTower A B₀ M₀ := p0x; intro ρ hunit m; have hk : ∀ w : B₀ ⊗[A] (B₀ ⊗[A] M₀),
       ∃ x y : B₀ ⊗[A] M₀, w = insMidUnit A B₀ M₀ x + (1 : B₀) ⊗ₜ[A] y := fun w => by
-    refine induction_on w ⟨0, 0, by rw [map_zero, tmul_zero, add_zero]⟩
+    refine tpInd w ⟨0, 0, by rw [map_zero, tmul_zero, add_zero]⟩
       (fun b₁ t => ?_)
       (fun _ _ ⟨x₁, y₁, h₁⟩ ⟨x₂, y₂, h₂⟩ =>
         ⟨x₁ + x₂, y₁ + y₂, by rw [h₁, h₂, map_add, tmul_add]; abel⟩)
-    refine induction_on t ⟨0, 0, by rw [tmul_zero, map_zero, tmul_zero, add_zero]⟩
+    refine tpInd t ⟨0, 0, by rw [tmul_zero, map_zero, tmul_zero, add_zero]⟩
       (fun b₂ n => ?_)
       (fun _ _ ⟨x₁, y₁, h₁⟩ ⟨x₂, y₂, h₂⟩ =>
         ⟨x₁ + x₂, y₁ + y₂, by rw [tmul_add, h₁, h₂, map_add, tmul_add]; abel⟩)
@@ -2985,23 +2990,23 @@ private theorem p1t {A B₀ M₀ : Type u} [CommRing A] [CommRing B₀] [Algebra
         map_smul' := fun a b => LinearMap.ext fun t => smul_assoc a b t }
   let hj : B₀ ⊗[A] (B₀ ⊗[A] M₀) →ₗ[A] B₀ ⊗[A] M₀ := lTensor B₀ (smulTensor A B₀ M₀)
   have h4 : ∀ x, hc (insMidUnit A B₀ M₀ x) = x := fun x =>
-    induction_on x (by rw [map_zero, map_zero])
+    tpInd x (by rw [map_zero, map_zero])
       (fun b n => by
         change b • ((1 : B₀) ⊗ₜ[A] n) = b ⊗ₜ[A] n; rw [smul_tmul', smul_eq_mul, mul_one])
       (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
   have h5 : ∀ y, hc ((1 : B₀) ⊗ₜ[A] y) = y := fun y => one_smul B₀ y
   have h3 : ∀ x, hj (insMidUnit A B₀ M₀ x) = x := fun x =>
-    induction_on x (by rw [map_zero, map_zero])
+    tpInd x (by rw [map_zero, map_zero])
       (fun b n => by
         change b ⊗ₜ[A] ((1 : B₀) • n) = b ⊗ₜ[A] n; rw [one_smul])
       (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
   have h7 : ∀ t, hc (lTensor B₀ (ρ.restrictScalars A) t) =
       ρ (smulTensor A B₀ M₀ t) := fun t =>
-    induction_on t (by rw [map_zero, map_zero, map_zero, map_zero])
+    tpInd t (by rw [map_zero, map_zero, map_zero, map_zero])
       (fun b n => (ρ.map_smul b n).symm)
       (fun _ _ h₁ h₂ => by rw [map_add, map_add, map_add, map_add, h₁, h₂])
   have h6 : ∀ t, hj (lTensor B₀ (ρ.restrictScalars A) t) = t := fun t =>
-    induction_on t (by rw [map_zero, map_zero])
+    tpInd t (by rw [map_zero, map_zero])
       (fun b n => congrArg (b ⊗ₜ[A] ·) (hunit n))
       (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
   set w := lTensor B₀ (ρ.restrictScalars A) (ρ m) - insMidUnit A B₀ M₀ (ρ m)
@@ -3035,14 +3040,14 @@ private noncomputable def q04 {A B₀ M₀ : Type u} [CommRing A] [CommRing B₀
   exact liftBal (R := B₀) (M := M₀) (N := (cosk0 A B₀).obj 1) (fun m => (h3 m).toAddMonoidHom)
     (fun m₁ m₂ z => by
       change h3 (m₁ + m₂) z = h3 m₁ z + h3 m₂ z
-      refine induction_on z (by rw [map_zero, map_zero, map_zero, add_zero])
+      refine tpInd z (by rw [map_zero, map_zero, map_zero, add_zero])
         (fun b₁ b₂ => by
           change b₁ ⊗ₜ[A] (b₂ • (m₁ + m₂)) = b₁ ⊗ₜ[A] (b₂ • m₁) + b₁ ⊗ₜ[A] (b₂ • m₂)
           rw [smul_add, tmul_add])
         (fun _ _ h₁ h₂ => by rw [map_add, map_add, map_add, h₁, h₂]; abel))
     (fun r m (z : B₀ ⊗[A] B₀) => by
       change h3 (r • m) z = h3 m (((1 : B₀) ⊗ₜ[A] r) * z)
-      refine induction_on z (by rw [mul_zero, map_zero, map_zero])
+      refine tpInd z (by rw [mul_zero, map_zero, map_zero])
         (fun b₁ b₂ => by
           rw [Algebra.TensorProduct.tmul_mul_tmul]
           change b₁ ⊗ₜ[A] (b₂ • (r • m)) = (1 * b₁) ⊗ₜ[A] ((r * b₂) • m)
@@ -3083,9 +3088,9 @@ private theorem q05 {A B₀ M₀ : Type u} [CommRing A] [CommRing B₀] [Algebra
     have hadd : ∀ u v, unp (h4 r1 u) = r • unp u → unp (h4 r1 v) = r • unp v →
         unp (h4 r1 (u + v)) = r • unp (u + v) := fun u v hu hv => by
       rw [h7, h5, h5, smul_add, hu, hv]
-    change unp (h4 r1 z) = r • unp z; refine induction_on z h0 (fun m (y : B₀ ⊗[A] B₀) => by
+    change unp (h4 r1 z) = r • unp z; refine tpInd z h0 (fun m (y : B₀ ⊗[A] B₀) => by
         change unp (h4 r1 (tm m y)) = r • unp (tm m y)
-        refine induction_on y (by rw [htm0]; exact h0)
+        refine tpInd y (by rw [htm0]; exact h0)
           (fun b₁ b₂ => by
             rw [hmul]; change (r * b₁) ⊗ₜ[A] (b₂ • m) = r • (b₁ ⊗ₜ[A] (b₂ • m))
             rw [smul_tmul', smul_eq_mul])
@@ -3104,9 +3109,9 @@ private theorem q05 {A B₀ M₀ : Type u} [CommRing A] [CommRing B₀] [Algebra
         resCoact B D (unp (u + v)) = u + v := fun u v hu hv =>
       (congrArg (resCoact B D) (unp.map_add u v)).trans
         ((resCoact_add B D (unp u) (unp v)).trans (congrArg₂ (· + ·) hu hv))
-    have h9 : resCoact B D (unp 0) = 0 := rfl; refine induction_on z h9
+    have h9 : resCoact B D (unp 0) = 0 := rfl; refine tpInd z h9
       (fun m (y : B₀ ⊗[A] B₀) => by
-        change resCoact B D (unp (tm m y)) = tm m y; refine induction_on y
+        change resCoact B D (unp (tm m y)) = tm m y; refine tpInd y
           (by rw [htm0]; exact h9)
           (fun b₁ b₂ => by
             change tm (b₂ • m) (b₁ ⊗ₜ[A] (1 : B₀)) = tm m (b₁ ⊗ₜ[A] b₂)
@@ -3135,7 +3140,7 @@ theorem cosk0_restriction_isEquivalence_of_coker_tensor_subsingleton (A B₀ : T
         let rD := rtMod B₀ (B.obj 1) D.obj; let rE := rtMod B₀ (B.obj 1) E.obj
         let m0 : D.obj →ₗ[B₀] E.obj := α.app 0; let : Algebra (B.obj 0) (B.obj 1) := B.d1.toAlgebra
         have h7 : ∀ z : D.obj ⊗[B₀] B.obj 1, α.app 1 z = rTensor (B.obj 1) m0 z := fun z =>
-          induction_on z (((α.app 1).map_zero).trans (map_zero _).symm) (fun m y =>
+          tpInd z (((α.app 1).map_zero).trans (map_zero _).symm) (fun m y =>
             (congrArg (α.app 1) (show (m ⊗ₜ[B₀] y : D.obj ⊗[B₀] B.obj 1) =
               @SMul.smul _ _ rD.toSMul y (m ⊗ₜ 1) from congrArg (m ⊗ₜ ·) (mul_one y).symm)).trans
               (((α.app 1).map_smul y _).trans ((congrArg _ (α.naturality deltaMap1 m)).trans
@@ -3150,7 +3155,7 @@ theorem cosk0_restriction_isEquivalence_of_coker_tensor_subsingleton (A B₀ : T
               lTensor B₀ (g.restrictScalars A) w := fun {F} g w => by
           let _ := F.instModule; let _ := F.moduleA; have : IsScalarTower A B₀ F.obj := p0x
           have : IsScalarTower A B₀ E.obj := p0x
-          exact induction_on w ((congrArg h3 (map_zero _)).trans h3.map_zero)
+          exact tpInd w ((congrArg h3 (map_zero _)).trans h3.map_zero)
             (fun b n => (q05 (A := A) (B₀ := B₀) (M₀ := E.obj)).1 b (g n))
             (fun u v hu hv => (congrArg (fun x => h3 (rTensor _ g x)) (resCoact_add B F u v)).trans
               ((congrArg h3 ((rTensor (B.obj 1) g).map_add _ _)).trans ((h3.map_add _ _).trans
@@ -3189,14 +3194,14 @@ theorem cosk0_restriction_isEquivalence_of_coker_tensor_subsingleton (A B₀ : T
           let hj : Module B₀ (B.obj 1) := B.d1.toAlgebra.toModule
           let tm : M0 → (B₀ ⊗[A] B₀) → M0 ⊗[B₀] B.obj 1 := fun x y =>
             @TensorProduct.tmul B₀ _ M0 (B.obj 1) _ _ _ hj x y
-          have u0 : ∀ z : M0 ⊗[B₀] B.obj 1, h4 (h5 z) = M.s0 (φ1 z) := fun z => induction_on z
+          have u0 : ∀ z : M0 ⊗[B₀] B.obj 1, h4 (h5 z) = M.s0 (φ1 z) := fun z => tpInd z
               ((congrArg h4 h5.map_zero).trans (h4.map_zero.trans
                 ((congrArg M.s0 φ1.map_zero).trans M.s0.map_zero).symm))
               (fun x (y : B₀ ⊗[A] B₀) => by
                 have hφ : M.s0 (φ1 (tm x y)) = B.s0 y • x :=
                   (M.s0.map_smulₛₗ y (M.d1 x)).trans (congrArg (B.s0 y • ·) (M.s0_d1 x))
                 refine Eq.trans ?_ hφ.symm
-                change h4 (h5 (tm x y)) = B.s0 y • x; refine induction_on y (by
+                change h4 (h5 (tm x y)) = B.s0 y • x; refine tpInd y (by
                     have h0 : tm x 0 = 0 := @tmul_zero B₀ _ M0 (B.obj 1) _ _ _ hj x
                     have hL : h4 (h5 (tm x 0)) = 0 := (congrArg (fun z => h4 (h5 z)) h0).trans
                         ((congrArg h4 h5.map_zero).trans h4.map_zero)
@@ -3248,7 +3253,7 @@ theorem cosk0_effectiveDescent_iff (A B₀ : Type u) [CommRing A] [CommRing B₀
     let π : B₀ →ₗ[A] CokerAlgebraMap A B₀ := (range (linearMap A B₀)).mkQ
     have hπ1 : π 1 = 0 := (mk_eq_zero _).mpr ⟨1, map_one (algebraMap A B₀)⟩
     have h3 : ∀ z : CokerAlgebraMap A B₀ ⊗[A] CokerAlgebraMap A B₀, z = 0 := fun z =>
-      induction_on z rfl (fun q₁ q₂ => by
+      tpInd z rfl (fun q₁ q₂ => by
           obtain ⟨b₁, rfl⟩ := mk_surjective _ q₁; obtain ⟨b₂, rfl⟩ := mk_surjective _ q₂
           have h5 : b₁ ⊗ₜ[A] b₂ - (b₁ * b₂) ⊗ₜ[A] (1 : B₀) ∈ augIdeal (cosk0 A B₀) := by
             change lmul' A (S := B₀) (b₁ ⊗ₜ[A] b₂ - (b₁ * b₂) ⊗ₜ[A] (1 : B₀)) = 0
@@ -3273,7 +3278,7 @@ theorem cosk0_effectiveDescent_iff_pureExactDifference (A B₀ : Type u)
   let π : B₀ →ₗ[A] CokerAlgebraMap A B₀ := (range (linearMap A B₀)).mkQ
   have hπ1 : π 1 = 0 := (mk_eq_zero _).mpr ⟨1, map_one (algebraMap A B₀)⟩
   have h3 : ∀ z : CokerAlgebraMap A B₀ ⊗[A] CokerAlgebraMap A B₀, z = 0 := fun z =>
-    induction_on z rfl (fun q₁ q₂ => by
+    tpInd z rfl (fun q₁ q₂ => by
         obtain ⟨b₁, rfl⟩ := mk_surjective _ q₁; obtain ⟨b₂, rfl⟩ := mk_surjective _ q₂
         have h4 : b₁ ⊗ₜ[A] b₂ - (b₁ * b₂) ⊗ₜ[A] (1 : B₀) ∈ augIdeal (cosk0 A B₀) := by
           change lmul' A (S := B₀) (b₁ ⊗ₜ[A] b₂ - (b₁ * b₂) ⊗ₜ[A] (1 : B₀)) = 0
@@ -3295,7 +3300,7 @@ private theorem p0h {A B₀ : Type u}
       exact (Submodule.Quotient.eq _).mpr ⟨e.symm (b₁ - b₂), e.apply_symm_apply (b₁ - b₂)⟩
   exact Subsingleton.intro fun z₁ z₂ => by
     have hz : ∀ z : CokerAlgebraMap A B₀ ⊗[A] CokerAlgebraMap A B₀, z = 0 := fun z =>
-      induction_on z rfl (fun q₁ q₂ => by rw [Subsingleton.elim q₁ 0, zero_tmul])
+      tpInd z rfl (fun q₁ q₂ => by rw [Subsingleton.elim q₁ 0, zero_tmul])
         (fun _ _ h₁ h₂ => by rw [h₁, h₂, add_zero])
     exact (hz z₁).trans (hz z₂).symm
 private theorem p0r {K V : Type u} [Field K]
@@ -3419,7 +3424,7 @@ theorem cosk0_effectiveDescent_iff_bijective_of_finite (A B₀ : Type u)
           change N.mkQ q₁ ⊗ₜ[A ⧸ 𝔪] N.mkQ (a • r) =
             Ideal.Quotient.mk 𝔪 a • (N.mkQ q₁ ⊗ₜ[A ⧸ 𝔪] N.mkQ r)
           rw [← tmul_smul]; rfl))
-    have hz : ∀ t : V ⊗[A ⧸ 𝔪] V, t = 0 := fun t => induction_on t rfl (fun v₁ v₂ => by
+    have hz : ∀ t : V ⊗[A ⧸ 𝔪] V, t = 0 := fun t => tpInd t rfl (fun v₁ v₂ => by
           obtain ⟨q₁, rfl⟩ := mk_surjective N v₁
           obtain ⟨q₂, rfl⟩ := mk_surjective N v₂; change ψ (q₁ ⊗ₜ[A] q₂) = 0
           rw [Subsingleton.elim (q₁ ⊗ₜ[A] q₂) 0, map_zero])
@@ -3541,9 +3546,9 @@ theorem cosk0_effectiveDescent_iff_bijective_of_domain_flat (A B₀ : Type u)
             ((1 : K) ⊗ₜ[A] q₁) ((1 : K) ⊗ₜ[A] r)))
     have hz0 : ∀ (q₁ q₂ : Q), ((1 : K) ⊗ₜ[A] q₁) ⊗ₜ[K] ((1 : K) ⊗ₜ[A] q₂) = 0 := fun q₁ q₂ => by
       change ψ (q₁ ⊗ₜ[A] q₂) = 0; rw [Subsingleton.elim (q₁ ⊗ₜ[A] q₂) 0, map_zero]
-    have hz : ∀ w : (K ⊗[A] Q) ⊗[K] (K ⊗[A] Q), w = 0 := fun w => induction_on w rfl
-        (fun u v => induction_on u (by rw [zero_tmul])
-          (fun k₁ q₁ => induction_on v (by rw [tmul_zero])
+    have hz : ∀ w : (K ⊗[A] Q) ⊗[K] (K ⊗[A] Q), w = 0 := fun w => tpInd w rfl
+        (fun u v => tpInd u (by rw [zero_tmul])
+          (fun k₁ q₁ => tpInd v (by rw [tmul_zero])
             (fun k₂ q₂ => by
               have hu : (k₁ ⊗ₜ[A] q₁ : K ⊗[A] Q) = k₁ • ((1 : K) ⊗ₜ[A] q₁) := by
                 rw [smul_tmul', smul_eq_mul, mul_one]
@@ -3616,7 +3621,7 @@ theorem intRatModIntCosk0_effectiveDescent :
   (cosk0 ℤ IntRatModIntAlg).d0 ≠ (cosk0 ℤ IntRatModIntAlg).d1 ∧
   ¬ Module.Flat ℤ IntRatModIntAlg := by
   have hMM : Subsingleton (RatModInt ⊗[ℤ] RatModInt) := by
-    have hz : ∀ w : RatModInt ⊗[ℤ] RatModInt, w = 0 := fun w => induction_on w rfl (fun q₁ q₂ => by
+    have hz : ∀ w : RatModInt ⊗[ℤ] RatModInt, w = 0 := fun w => tpInd w rfl (fun q₁ q₂ => by
           obtain ⟨r₁, rfl⟩ := mk_surjective _ q₁
           obtain ⟨r₂, rfl⟩ := mk_surjective _ q₂; let n : ℤ := r₁.den
           have hn0 : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr r₁.den_nz
@@ -3718,7 +3723,7 @@ theorem faithfullyFlatNonIsoCosk0_effectiveDescent :
     rw [← map_smul, smul_single, smul_eq_mul, mul_one]
   have h4 : EffectiveDescent (cosk0 A FaithfullyFlatCosk0Alg) :=
     p0n (subsingleton_of_forall_eq 0 fun w =>
-      induction_on w rfl (fun q r => by
+      tpInd w rfl (fun q r => by
         obtain ⟨u, rfl⟩ := mk_surjective Rel q; obtain ⟨v, rfl⟩ := mk_surjective Rel r
         change Rel.mkQ u ⊗ₜ[A] Rel.mkQ v = 0
         refine Finsupp.induction u (by rw [map_zero, zero_tmul]) fun m a _ _ _ ih => ?_
@@ -3785,7 +3790,7 @@ theorem faithfullyFlatNonIsoCosk0_effectiveDescent :
             (sum_congr rfl fun _ hi => by rw [if_pos (Finset.mem_range.mp hi)])
         have ⟨L, g, hg⟩ : ∃ (L : ℕ) (g : ℕ → N),
             z₁ - z₂ = (Finset.range L).sum fun k => g k ⊗ₜ[A] e k :=
-          induction_on (z₁ - z₂) ⟨0, 0, by simp only [range_zero, sum_empty]⟩
+          tpInd (z₁ - z₂) ⟨0, 0, by simp only [range_zero, sum_empty]⟩
             (fun x q => by
               obtain ⟨u, rfl⟩ := mk_surjective Rel q
               change ∃ (L : ℕ) (g : ℕ → N), x ⊗ₜ[A] Rel.mkQ u = _
@@ -3812,7 +3817,7 @@ theorem faithfullyFlatNonIsoCosk0_effectiveDescent :
                 simp only [z₀, e, map_sum, lTensor_tmul, rTensor_tmul], ← hg, map_sub, hfz,
               sub_self])
         let ev : ℕ → _ →ₗ[A] N' := fun K => (rid A N').toLinearMap.comp (lTensor N' (Φ K))
-        obtain ⟨K₀, hK₀⟩ : ∃ K₀, ∀ K ≥ K₀, ev K (lTensor N' Rel.subtype w) = 0 := induction_on w
+        obtain ⟨K₀, hK₀⟩ : ∃ K₀, ∀ K ≥ K₀, ev K (lTensor N' Rel.subtype w) = 0 := tpInd w
           ⟨0, fun _ _ => by simp only [map_zero]⟩
           (fun y r => let ⟨K₀, h⟩ := h7 r.1 r.2
             ⟨K₀, fun K hK => by change rid A N' (y ⊗ₜ Φ K r.1) = 0; rw [h K hK, tmul_zero,
@@ -4489,7 +4494,7 @@ private theorem p1e {k : Type u} [Field k] (B : TruncCosimplicialAlg k) [Finite 
         (by rw [ker_eq_bot]; exact hinj)
       intro N _ _ u v huv
       have hret : ∀ x : N ⊗[k] k, lTensor N g (lTensor N (linearMap k (B.obj 0)) x) = x :=
-        fun x => induction_on x (by rw [map_zero, map_zero])
+        fun x => tpInd x (by rw [map_zero, map_zero])
           (fun n c => congrArg (n ⊗ₜ[k] ·) (congr_fun hg c))
           (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
       rw [← hret u, ← hret v, huv]
@@ -5007,7 +5012,7 @@ private noncomputable def p3v {k R₀ R₁ W N : Type u} [Field k]
   exact
     { toFun := F
       map_add' := map_add F
-      map_smul' := fun y t => induction_on t (by rw [smul_zero, map_zero, smul_zero])
+      map_smul' := fun y t => tpInd t (by rw [smul_zero, map_zero, smul_zero])
         (fun w y' => mul_smul y y' (g w))
         (fun _ _ h₁ h₂ => by rw [smul_add, map_add, h₁, h₂, map_add, smul_add]) }
 private theorem p2t {k : Type u} [Field k] {R₀ R₁ : Type u}
@@ -5054,19 +5059,19 @@ private theorem p2t {k : Type u} [Field k] {R₀ R₁ : Type u}
             (smul_add y _ _))
         (fun b t y => by
           have hsm : lTensor W δ.toLinearMap (b • t) = δ b • lTensor W δ.toLinearMap t :=
-            induction_on t (by simp only [smul_zero, map_zero])
+            tpInd t (by simp only [smul_zero, map_zero])
               (fun w b' => by change w ⊗ₜ[k] δ (b * b') = w ⊗ₜ[k] (δ b * δ b'); rw [map_mul])
               (fun _ _ h₁ h₂ => by simp only [smul_add, map_add, h₁, h₂])
           change y • lTensor W δ.toLinearMap (b • t) = (δ b * y) • lTensor W δ.toLinearMap t
           rw [hsm, smul_smul, mul_comm])
     have h3 : ∀ z : W ⊗[k] R₁, h4 (h5 z) = z := fun z =>
-      induction_on z (by rw [map_zero, map_zero])
+      tpInd z (by rw [map_zero, map_zero])
         (fun w y => by
           change y • (w ⊗ₜ[k] δ 1) = w ⊗ₜ[k] y
           rw [map_one]; change w ⊗ₜ[k] (y * 1) = _; rw [mul_one])
         (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
     have hφ_comm : ∀ z : W ⊗[k] R₁, linSemi δ.toRingHom mδ (rTensor R₁ εW (h5 z)) = εW1 z :=
-      fun z => induction_on z (by simp only [map_zero])
+      fun z => tpInd z (by simp only [map_zero])
         (fun w y => by
           change y • mδ (εW (w ⊗ₜ[k] 1)) = εW1 (w ⊗ₜ[k] y); rw [← hcomm (w ⊗ₜ[k] 1)]
           change y • εW1 (w ⊗ₜ[k] δ 1) = εW1 (w ⊗ₜ[k] y); rw [map_one, ← εW1.map_smul]
@@ -5074,7 +5079,7 @@ private theorem p2t {k : Type u} [Field k] {R₀ R₁ : Type u}
         (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
     intro z hz
     obtain ⟨q, hq⟩ := (hex (h5 z)).mp (hbij.1 ((hφ_comm z).trans (hz.trans (map_zero _).symm)))
-    rw [← h3 z, ← hq]; exact induction_on q (zero_mem _)
+    rw [← h3 z, ← hq]; exact tpInd q (zero_mem _)
       (fun r y => smul_mem K1 y (subset_span ⟨r.1, r.2, rfl⟩))
       (fun _ _ h₁ h₂ => by rw [map_add, map_add]; exact add_mem h₁ h₂)
   · rintro _ ⟨t, ht, rfl⟩
@@ -5084,7 +5089,7 @@ private theorem p3s {k : Type u} [Field k]
   (hfunc : ∀ lam : W →ₗ[k] k, lid k R (rTensor R lam r) = 0) : r = 0 := by
   obtain ⟨n, wv, bv, rfl⟩ : ∃ (n : ℕ) (wv : Fin n → W) (bv : Fin n → R),
       r = univ.sum fun p : Fin n => wv p ⊗ₜ[k] bv p :=
-    induction_on r ⟨0, Fin.elim0, Fin.elim0, by simp only [Finset.univ_eq_empty, sum_empty]⟩
+    tpInd r ⟨0, Fin.elim0, Fin.elim0, by simp only [Finset.univ_eq_empty, sum_empty]⟩
       (fun w b => ⟨1, fun _ => w, fun _ => b, by simp only [Finset.univ_unique, sum_singleton]⟩)
       (fun _ _ ⟨n₁, w₁, b₁, h₁⟩ ⟨n₂, w₂, b₂, h₂⟩ =>
         ⟨n₁ + n₂, Fin.addCases w₁ w₂, Fin.addCases b₁ b₂, by
@@ -5130,7 +5135,7 @@ private theorem p3j {k : Type u} [Field k] (B : TruncCosimplicialAlg k) (M : Coc
     let : Algebra (B.obj 0) (B.obj 1) := B.d0.toAlgebra
     let : Module (B.obj 1) (M.obj 0 ⊗[B.obj 0] B.obj 1) := rtMod (B.obj 0) (B.obj 1) (M.obj 0)
     refine top_unique fun z _ => ?_
-    obtain ⟨t, rfl⟩ := (M.isCocartesian deltaMap0).2 z; refine induction_on t (zero_mem _)
+    obtain ⟨t, rfl⟩ := (M.isCocartesian deltaMap0).2 z; refine tpInd t (zero_mem _)
       (fun m y => smul_mem _ y <| span_induction (fun u hu => subset_span ⟨u, hu, rfl⟩)
           (by rw [map_zero]; exact zero_mem _)
           (fun _ _ _ _ h₁ h₂ => by rw [map_add]; exact add_mem h₁ h₂)
@@ -5439,18 +5444,18 @@ private theorem p3f {k : Type u} [Field k]
     let h8 : Wsub ⊗[k] B.obj 0 →ₗ[B.obj 0] B.obj 0 :=
       { toFun := fun t => lid k (B.obj 0) (rTensor (B.obj 0) lam t)
         map_add' := fun a b => by rw [map_add, map_add]
-        map_smul' := fun b t => induction_on t (by simp only [smul_zero, map_zero])
+        map_smul' := fun b t => tpInd t (by simp only [smul_zero, map_zero])
           (fun w b' => (mul_smul_comm (lam w) b b').symm)
           (fun _ _ h₁ h₂ => by simp only [smul_add, map_add, h₁, h₂]) }
     let hk : Wsub ⊗[k] B.obj 1 →ₗ[B.obj 1] B.obj 1 :=
       { toFun := fun t => lid k (B.obj 1) (rTensor (B.obj 1) lam t)
         map_add' := fun a b => by rw [map_add, map_add]
-        map_smul' := fun y t => induction_on t (by simp only [smul_zero, map_zero])
+        map_smul' := fun y t => tpInd t (by simp only [smul_zero, map_zero])
           (fun w y' => (mul_smul_comm (lam w) y y').symm)
           (fun _ _ h₁ h₂ => by simp only [smul_add, map_add, h₁, h₂]) }
     have hn : ∀ (δ : B.obj 0 →ₐ[k] B.obj 1) (t : Wsub ⊗[k] B.obj 0),
         hk (lTensor Wsub δ.toLinearMap t) = δ (h8 t) := fun δ t =>
-      induction_on t (by simp only [map_zero])
+      tpInd t (by simp only [map_zero])
         (fun w b => (map_smul δ (lam w) b).symm)
         (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
     let a0 : Ideal (B.obj 0) := range (h8.comp (ker εW).subtype)
@@ -5474,7 +5479,7 @@ private theorem p3f {k : Type u} [Field k]
     obtain ⟨t, ht⟩ := hεW_surj s.1; have htd : lTensor Wsub (diffMap B) t = 0 := hεW1_inj <| by
       have : lTensor Wsub (diffMap B) t = lTensor Wsub B.d1.toLinearMap t -
             lTensor Wsub B.d0.toLinearMap t :=
-        induction_on t (by simp only [map_zero, sub_self])
+        tpInd t (by simp only [map_zero, sub_self])
           (fun w b => tmul_sub w (B.d1 b) (B.d0 b))
           (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂]; abel)
       rw [this, map_sub, hεW_d1, hεW_d0, ht, s.2, sub_self, map_zero]
@@ -5840,7 +5845,7 @@ private theorem p3g {k : Type u} [Field k] [IsAlgClosed k]
             map_mul, Pi.mul_apply, hπδ, mul_comm]))
     have ub : ∀ (y : B.obj 1) (t : M.obj 0 ⊗[B.obj 0] B.obj 1),
         hv (y • t) = π1 y w • hv t := fun y t =>
-      induction_on t (by rw [smul_zero, map_zero, smul_zero])
+      tpInd t (by rw [smul_zero, map_zero, smul_zero])
         (fun x y' => Subtype.ext (by
           have hst : (y • (x ⊗ₜ[B.obj 0] y') : M.obj 0 ⊗[B.obj 0] B.obj 1) =
               x ⊗ₜ[B.obj 0] (y * y') := rfl
@@ -5876,7 +5881,7 @@ private theorem p3g {k : Type u} [Field k] [IsAlgClosed k]
         have hval : uw q = hv (φ.symm z) := by
           change Quot.lift _ _ q.1 = _; rw [← hz]; rfl
         change f w • mδbar (uw q).1 = q.1; rw [hval, hgen, φ.apply_symm_apply, vx]
-      intro t; refine induction_on t
+      intro t; refine tpInd t
         (by rw [map_zero, coe_zero, map_zero, map_zero, map_zero, smul_zero])
         (fun x y => by
           change f w • mδbar (π1 y w • (e i • JM0.mkQ x)) = f w • JM1.mkQ (y • mδ x)
@@ -5911,7 +5916,7 @@ private theorem p3g {k : Type u} [Field k] [IsAlgClosed k]
         f (wdiag i) • JM1.mkQ z = f (wdiag i) • h9 (JM0.mkQ (M.s0 z)) := fun z => by
       have : ∀ t : M.obj 0 ⊗[B.obj 0] B.obj 1,
           f (wdiag i) • JM1.mkQ (φ0 t) = f (wdiag i) • JM1.mkQ (M.d0 (M.s0 (φ0 t))) := fun t =>
-        induction_on t (by rw [map_zero, map_zero, map_zero, map_zero, map_zero, smul_zero])
+        tpInd t (by rw [map_zero, map_zero, map_zero, map_zero, map_zero, smul_zero])
           (fun m y => by
             have hφ : φ0 (m ⊗ₜ[B.obj 0] y) = y • M.d0 m := rfl
             rw [hφ, map_smulₛₗ M.s0, M.s0_d0, map_smulₛₗ M.d0,
@@ -6049,7 +6054,7 @@ private theorem p3g {k : Type u} [Field k] [IsAlgClosed k]
   let εW : Wsub ⊗[k] B.obj 0 →ₗ[B.obj 0] M.obj 0 :=
     { toFun := fun t => ε0A (h8 t)
       map_add' := fun a b => (congrArg ε0A (map_add h8 a b)).trans (map_add ε0A _ _)
-      map_smul' := fun b t => induction_on t (by
+      map_smul' := fun b t => tpInd t (by
           change ε0A (h8 (b • 0)) = b • ε0A (h8 0)
           rw [smul_zero, map_zero h8, map_zero ε0A, smul_zero])
         (fun w b' => by
@@ -6070,13 +6075,13 @@ private theorem p3g {k : Type u} [Field k] [IsAlgClosed k]
     fun w y => ⟨rfl, congrArg (y • ·) w.1.2⟩
   have hεW_d0 : ∀ t : Wsub ⊗[k] B.obj 0,
       εW1 (lTensor Wsub B.d0.toLinearMap t) = M.d0 (εW t) := fun t =>
-    induction_on t (by simp only [map_zero])
+    tpInd t (by simp only [map_zero])
       (fun w b => ((hεW1_tmul w (B.d0 b)).1).trans
         ((map_smulₛₗ M.d0 b w.1.1).symm.trans (congrArg M.d0 (hεW_tmul w b).symm)))
       (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
   have hεW_d1 : ∀ t : Wsub ⊗[k] B.obj 0,
       εW1 (lTensor Wsub B.d1.toLinearMap t) = M.d1 (εW t) := fun t =>
-    induction_on t (by simp only [map_zero])
+    tpInd t (by simp only [map_zero])
       (fun w b => ((hεW1_tmul w (B.d1 b)).2).trans
         ((map_smulₛₗ M.d1 b w.1.1).symm.trans (congrArg M.d1 (hεW_tmul w b).symm)))
       (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
@@ -6110,7 +6115,7 @@ private theorem p3g {k : Type u} [Field k] [IsAlgClosed k]
         (fun w b₁ b₂ => by rw [map_add, Pi.add_apply, add_smul])
         (fun c w b => by rw [map_smul, Pi.smul_apply, smul_eq_mul, mul_smul]))
     have hproj : (Φ i (resSec (vw s).1)).1 = e i • JM0.mkQ (εW s) :=
-      induction_on s (by simp only [map_zero, coe_zero, smul_zero])
+      tpInd s (by simp only [map_zero, coe_zero, smul_zero])
         (fun w b => by
           rw [hεW_tmul]; change (Φ i (resSec (π0 b i • w.1))).1 = e i • JM0.mkQ (b • w.1.1)
           rw [map_smul, map_smul, coe_smul, ← h6, ← ux w,
@@ -6120,7 +6125,7 @@ private theorem p3g {k : Type u} [Field k] [IsAlgClosed k]
       ((Φ i).injective (Subtype.ext (hproj.trans (congrArg val (map_zero (Φ i))).symm)))
     have hπ_pr : π0 (lid k (B.obj 0) (rTensor (B.obj 0) lam s)) i =
         lam (vw s) :=
-      induction_on s (by simp only [map_zero, Pi.zero_apply])
+      tpInd s (by simp only [map_zero, Pi.zero_apply])
         (fun w b => by
           change π0 (lam w • b) i = lam (π0 b i • w)
           rw [map_smul, Pi.smul_apply, map_smul, smul_eq_mul, smul_eq_mul, mul_comm])
@@ -6150,10 +6155,10 @@ private noncomputable def p1c {k : Type u} [Field k] (K : Type u) [Field K]
   instAlgebra _ := inferInstance
   map f := Algebra.TensorProduct.map (AlgHom.id K K) (B.map f)
   map_id n := by
-    rw [B.map_id n]; exact AlgHom.ext fun z => induction_on z (map_zero _) (fun _ _ => rfl)
+    rw [B.map_id n]; exact AlgHom.ext fun z => tpInd z (map_zero _) (fun _ _ => rfl)
       (fun _ _ h₁ h₂ => by rw [map_add, h₁, h₂]; rfl)
   map_comp f g := by
-    rw [B.map_comp f g]; exact AlgHom.ext fun z => induction_on z (by rw [map_zero, map_zero])
+    rw [B.map_comp f g]; exact AlgHom.ext fun z => tpInd z (by rw [map_zero, map_zero])
       (fun _ _ => rfl) (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
 @[instance_reducible]
 private noncomputable def p3t {k : Type u} [Field k] (K R M : Type u)
@@ -6211,13 +6216,13 @@ private noncomputable def p3u {k : Type u} [Field k] (K : Type u) [Field K]
       map_add' := map_add F
       map_smul' := fun (u : (p1c K B).obj n) (z : q07 K B M n) =>
         let h5 : K → B.obj n → (p1c K B).obj n := fun d r => (d ⊗ₜ[k] r : K ⊗[k] B.obj n)
-        @induction_on k _ K (B.obj n) _ _ _ _
+        @tpInd k _ K (B.obj n) _ _ _ _
           (fun u : (p1c K B).obj n => F (u • z) = ((p1c K B).map f).toRingHom u • F z) u
           (by
             change F ((0 : (p1c K B).obj n) • z) =
               ((p1c K B).map f).toRingHom (0 : (p1c K B).obj n) • F z
             rw [zero_smul, map_zero, map_zero, zero_smul])
-          (fun d r => @induction_on k _ K (M.obj n) _ _ _ (p1m B M n)
+          (fun d r => @tpInd k _ K (M.obj n) _ _ _ (p1m B M n)
               (fun z : q07 K B M n => F (h5 d r • z) = ((p1c K B).map f).toRingHom (h5 d r) • F z) z
               (by rw [smul_zero, map_zero, smul_zero])
               (fun c x => congrArg ((d * c) ⊗ₜ[k] ·) (map_smulₛₗ (M.map f) r x))
@@ -6232,14 +6237,14 @@ private noncomputable def q09 {k : Type u} [Field k] (K : Type u) [Field K]
   instAddCommGroup n := inferInstance
   instModule n := inferInstance
   map f := p3u K B M f
-  map_id n z := @induction_on k _ K (M.obj n) _ _ _ (p1m B M n)
+  map_id n z := @tpInd k _ K (M.obj n) _ _ _ (p1m B M n)
       (fun z : q07 K B M n => p3u K B M (𝟙 n) z = z) z
       (map_zero _)
       (fun c x => by
         let _ : Module k (M.obj n) := p1m B M n
         exact congrArg (fun y => (c ⊗ₜ[k] y : q07 K B M n)) (M.map_id n x))
       (fun _ _ h₁ h₂ => by rw [map_add, h₁, h₂])
-  map_comp {n m l} f g z := @induction_on k _ K (M.obj n) _ _ _ (p1m B M n)
+  map_comp {n m l} f g z := @tpInd k _ K (M.obj n) _ _ _ (p1m B M n)
       (fun z : q07 K B M n => p3u K B M (f ≫ g) z = p3u K B M g (p3u K B M f z)) z
       (by rw [map_zero, map_zero, map_zero])
       (fun c x => by
@@ -6284,13 +6289,13 @@ private noncomputable def q09 {k : Type u} [Field k] (K : Type u) [Field K]
               (congrArg (h3 c x ⊗ₜ ·) ((h7 1 r 1 s).trans
                   (congrArg (fun a => h6 a (B.map f r * s)) (one_mul (1 : K)))))))
     let h9 : K ⊗[k] (M.obj n ⊗[B.obj n] B.obj m) →+ T :=
-      liftBal (fun c => h8 c) (fun c₁ c₂ t => induction_on t
+      liftBal (fun c => h8 c) (fun c₁ c₂ t => tpInd t
           (by rw [map_zero, map_zero, map_zero, add_zero])
           (fun x s => (congrArg (· ⊗ₜ h6 1 s)
             (show h3 (c₁ + c₂) x = h3 c₁ x + h3 c₂ x from add_tmul c₁ c₂ x)).trans
             (add_tmul _ _ _))
           (fun _ _ h₁ h₂ => by rw [map_add, map_add, map_add, h₁, h₂]; abel))
-        (fun a c t => induction_on t (by rw [smul_zero, map_zero, map_zero])
+        (fun a c t => tpInd t (by rw [smul_zero, map_zero, map_zero])
           (fun x s => by
             have hL : h3 (a • c) x = hk (algebraMap k K a) 1 • h3 c x :=
               congrArg₂ (· ⊗ₜ[k] ·) (smul_def a c) (one_smul (B.obj n) x).symm
@@ -6304,11 +6309,11 @@ private noncomputable def q09 {k : Type u} [Field k] (K : Type u) [Field K]
           (fun _ _ h₁ h₂ => by rw [smul_add, map_add, map_add, h₁, h₂]))
     let h5 : q07 K B M m →+ T := h9.comp (lTensor K φ.symm.toLinearMap).toAddMonoidHom
     refine bijective_iff_has_inverse.mpr ⟨h5, fun w => ?_, fun z => ?_⟩
-    · refine induction_on w (by rw [map_zero h4, map_zero h5])
-        (fun u v => @induction_on k _ K (M.obj n) _ _ _ (p1m B M n)
+    · refine tpInd w (by rw [map_zero h4, map_zero h5])
+        (fun u v => @tpInd k _ K (M.obj n) _ _ _ (p1m B M n)
             (fun u : q07 K B M n => h5 (h4 (u ⊗ₜ v)) = u ⊗ₜ v) u
             (by rw [zero_tmul, map_zero h4, map_zero h5])
-            (fun c₁ x => @induction_on k _ K (B.obj m) _ _ _ _
+            (fun c₁ x => @tpInd k _ K (B.obj m) _ _ _ _
                 (fun v : (p1c K B).obj m => h5 (h4 (h3 c₁ x ⊗ₜ v)) = h3 c₁ x ⊗ₜ v) v
                 (by
                   change h5 (h4 (h3 c₁ x ⊗ₜ (0 : (p1c K B).obj m))) =
@@ -6332,13 +6337,13 @@ private noncomputable def q09 {k : Type u} [Field k] (K : Type u) [Field K]
                   rw [tmul_add, map_add, map_add, h₁, h₂]))
             (fun _ _ h₁ h₂ => by rw [add_tmul, map_add, map_add, h₁, h₂]))
         (fun _ _ h₁ h₂ => by rw [map_add h4, map_add h5, h₁, h₂])
-    · refine @induction_on k _ K (M.obj m) _ _ _ (p1m B M m)
+    · refine @tpInd k _ K (M.obj m) _ _ _ (p1m B M m)
         (fun z : q07 K B M m => h4 (h5 z) = z) z
         (by rw [map_zero, map_zero])
         (fun c y => by
           obtain ⟨t, rfl⟩ := φ.surjective y
           change h4 (h9 (c ⊗ₜ[k] φ.symm (φ t))) = (c ⊗ₜ[k] φ t : q07 K B M m)
-          rw [φ.symm_apply_apply]; refine induction_on t
+          rw [φ.symm_apply_apply]; refine tpInd t
             (by
               rw [tmul_zero, map_zero h9, map_zero h4, map_zero φ]
               exact (tmul_zero (M.obj m) c).symm)
@@ -6358,7 +6363,7 @@ private theorem q10 {k K : Type u} [Field k] [Field K] [Algebra k K]
     obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := k) (M := B.obj 0)
     let gs : Set (BK.obj 0) := (fun b => (1 : K) ⊗ₜ[k] b) '' s
     refine ⟨fg_def.mpr ⟨gs, s.finite_toSet.image _, top_unique fun z _ =>
-      induction_on z (zero_mem _) (fun c b => by
+      tpInd z (zero_mem _) (fun c b => by
         rw [show (c ⊗ₜ[k] b : BK.obj 0) = c • ((1 : K) ⊗ₜ[k] b) by
           change _ = (c * 1) ⊗ₜ b; rw [mul_one]]
         exact smul_mem _ c (span_induction (fun x hx => subset_span ⟨x, hx, rfl⟩)
@@ -6371,7 +6376,7 @@ private theorem q10 {k K : Type u} [Field k] [Field K] [Algebra k K]
             exact smul_mem _ _ hx) (hs.symm ▸ mem_top : b ∈ _)))
       fun _ _ => add_mem⟩⟩
   have hc : ∀ z : BK.obj 0, diffMap BK z = lTensor K (diffMap B) z := fun z =>
-    @induction_on k _ K (B.obj 0) _ _ _ _ (fun z : BK.obj 0 => diffMap BK z =
+    @tpInd k _ K (B.obj 0) _ _ _ _ (fun z : BK.obj 0 => diffMap BK z =
       (lTensor K (diffMap B)).toAddMonoidHom z) z ((map_zero (diffMap BK)).trans (map_zero _).symm)
       (fun c b => (tmul_sub c _ _).symm)
       (fun u v h₁ h₂ => ((diffMap BK).map_add (u : BK.obj 0) v).trans
@@ -6388,12 +6393,12 @@ private theorem q10 {k K : Type u} [Field k] [Field K] [Algebra k K]
     obtain ⟨gK, hgK⟩ := (linearMap K (BK.obj 0)).exists_leftInverse_of_injective (ker_eq_bot.mpr h4)
     refine ⟨fun N _ _ u v huv => ?_, le_antisymm ?_ ?_, le_antisymm ?_ ?_⟩
     · have hr : ∀ t : N ⊗[K] K, lTensor N gK (lTensor N (linearMap K (BK.obj 0)) t) = t := fun t =>
-        induction_on t (by simp only [map_zero])
+        tpInd t (by simp only [map_zero])
           (fun n c => congrArg (n ⊗ₜ ·) (congr_fun hgK c))
           (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
       rw [← hr u, ← hr v, huv]
     · intro z hz; obtain ⟨w, rfl⟩ := p1w (diffMap B) z ((hc z).symm.trans hz)
-      exact induction_on w (zero_mem _) (fun c x => by
+      exact tpInd w (zero_mem _) (fun c x => by
         obtain ⟨a, ha⟩ : x.1 ∈ range (linearMap k (B.obj 0)) := hpe.2.1 ▸ x.2; refine ⟨a • c, ?_⟩
         change (a • c) ⊗ₜ[k] (1 : B.obj 0) = c ⊗ₜ[k] x.1
         rw [← ha, smul_tmul, linearMap_apply, algebraMap_eq_smul_one])
@@ -6403,11 +6408,11 @@ private theorem q10 {k K : Type u} [Field k] [Field K] [Algebra k K]
     · rintro _ ⟨z, rfl⟩; change BK.s0 (BK.d1 z - BK.d0 z) = 0
       rw [map_sub, BK.s0_d1, BK.s0_d0, sub_self]
     · intro z hz; obtain ⟨w, rfl⟩ := p1w B.s0.toLinearMap z (Eq.trans
-        (show lTensor K B.s0.toLinearMap z = BK.s0 z from induction_on (show K ⊗[k] B.obj 1 from z)
+        (show lTensor K B.s0.toLinearMap z = BK.s0 z from tpInd (show K ⊗[k] B.obj 1 from z)
           ((map_zero _).trans BK.s0.map_zero.symm) (fun _ _ => rfl) fun u v h₁ h₂ =>
             ((lTensor K B.s0.toLinearMap).map_add u v).trans
               ((congrArg₂ (· + ·) h₁ h₂).trans (BK.s0.map_add (u : BK.obj 1) v).symm)) hz)
-      exact induction_on w (zero_mem _) (fun c y => by
+      exact tpInd w (zero_mem _) (fun c y => by
         obtain ⟨b, hb⟩ : y.1 ∈ range (diffMap B) :=
           hpe.2.2.symm ▸ (show y.1 ∈ (augIdeal B).restrictScalars k from y.2)
         exact ⟨c ⊗ₜ[k] b, (hc (c ⊗ₜ[k] b)).trans (congrArg (c ⊗ₜ ·) hb)⟩)
@@ -6430,13 +6435,13 @@ private theorem q11 {k K : Type u} [Field k] [Field K] [Algebra k K]
           (congrArg (· • _) (B.d0.commutes a)) }
   let lS : K ⊗[k] S →+ MK.obj 0 := (lTensor K S.subtype).toAddMonoidHom
   let sMp : K ⊗[k] S →ₗ[K] globalSectionsSubmodule MK :=
-    { toFun := fun t => ⟨lS t, induction_on t
+    { toFun := fun t => ⟨lS t, tpInd t
         (by change MK.d0 (lS 0) = MK.d1 (lS 0); simp only [map_zero])
         (fun c s => congrArg (c ⊗ₜ[k] ·) s.2)
         (fun x y h₁ h₂ => by change MK.d0 (lS (x + y)) = MK.d1 (lS (x + y))
                              rw [map_add, map_add, map_add]; exact congrArg₂ (· + ·) h₁ h₂)⟩
       map_add' := fun a b => Subtype.ext (map_add lS a b)
-      map_smul' := fun d t => Subtype.ext <| induction_on t
+      map_smul' := fun d t => Subtype.ext <| tpInd t
         (by change lS (d • 0) = algebraMap K (BK.obj 0) d • lS 0; simp only [smul_zero, map_zero])
         (fun c s => congrArg ((d * c) ⊗ₜ[k] ·) (one_smul (B.obj 0) s.1).symm)
         (fun x y h₁ h₂ => by
@@ -6448,14 +6453,14 @@ private theorem q11 {k K : Type u} [Field k] [Field K] [Algebra k K]
     ⟨fun u v huv => by
       obtain ⟨rS, hrS⟩ := S.subtype.exists_leftInverse_of_injective S.ker_subtype
       let rK : MK.obj 0 →+ K ⊗[k] S := (lTensor K rS).toAddMonoidHom
-      have hr : ∀ t, rK (lS t) = t := fun t => induction_on t (by simp only [map_zero])
+      have hr : ∀ t, rK (lS t) = t := fun t => tpInd t (by simp only [map_zero])
         (fun c s => congrArg (c ⊗ₜ[k] ·) (congr_fun hrS s))
         (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
       rw [← hr u, ← hr v]; exact congrArg rK (congrArg val huv),
      fun ⟨z, hz⟩ => by
       let lδ : MK.obj 0 →+ MK.obj 1 := (lTensor K δM).toAddMonoidHom
       obtain ⟨w, rfl⟩ := p1w δM z (Eq.trans
-        (@induction_on k _ K (M.obj 0) _ _ _ (p1m B M 0) (fun z : MK.obj 0 =>
+        (@tpInd k _ K (M.obj 0) _ _ _ (p1m B M 0) (fun z : MK.obj 0 =>
           lδ z = MK.d1 z - MK.d0 z) z
           (by change lδ (0 : MK.obj 0) = MK.d1 (0 : MK.obj 0) - MK.d0 0
               simp only [map_zero, sub_self])
@@ -6468,7 +6473,7 @@ private theorem q11 {k K : Type u} [Field k] [Field K] [Algebra k K]
       refine ⟨lTensor K ck w, Subtype.ext ?_⟩
       let lK : K ⊗[k] ker δM →+ MK.obj 0 := (lTensor K (ker δM).subtype).toAddMonoidHom
       change lS (lTensor K ck w) = lK w
-      exact induction_on w (by rw [map_zero, map_zero lS, map_zero lK]) (fun _ _ => rfl)
+      exact tpInd w (by rw [map_zero, map_zero lS, map_zero lK]) (fun _ _ => rfl)
         fun x y h₁ h₂ => by rw [map_add, map_add lS, map_add lK, h₁, h₂]⟩
   exact ⟨h5, fun _ _ => rfl⟩
 private theorem q12 {k K U V : Type u} [Field k] [Field K] [Algebra k K]
@@ -6485,7 +6490,7 @@ private theorem q12 {k K U V : Type u} [Field k] [Field K] [Algebra k K]
     fun x => by change πK 1 • x = x; rw [hπ1, one_smul]
   exact ⟨fun u v e => (hp u).symm.trans ((congrArg pr (h.1 (congrArg ((1 : K) ⊗ₜ ·) e))).trans
     (hp v)), fun v => let ⟨z, hz⟩ := h.2 ((1 : K) ⊗ₜ v)
-    ⟨pr z, (show f (pr z) = pr (lTensor K f z) from induction_on z (by simp only [map_zero])
+    ⟨pr z, (show f (pr z) = pr (lTensor K f z) from tpInd z (by simp only [map_zero])
       (fun c u => f.map_smul (πK c) u) fun _ _ g₁ g₂ => by
         simp only [map_add, g₁, g₂]).trans ((congrArg pr hz).trans (hp v))⟩⟩
 private theorem q13 {k K R M : Type u} [Field k] [Field K] [Algebra k K]
@@ -6512,9 +6517,9 @@ private theorem q14 {k K : Type u} [Field k] [Field K] [IsAlgClosed K] [Algebra 
         (congrArg (@SMul.smul _ _ (MK.instModule 0).toSMul ((1 : K) ⊗ₜ[k] b))
           ((congrArg (MK.map (𝟙 0)) (hh5 c s)).trans
             (MK.map_id 0 (c ⊗ₜ[k] s.1 : MK.obj 0))))).symm))
-  have hf : ∀ z, lε z = ε0K (sT (mF z)) := fun z => induction_on z
+  have hf : ∀ z, lε z = ε0K (sT (mF z)) := fun z => tpInd z
     (by rw [map_zero lε, map_zero mF, map_zero sT]; exact ε0K.map_zero.symm)
-    (fun c t => induction_on t
+    (fun c t => tpInd t
       (by rw [tmul_zero, map_zero lε, map_zero mF, map_zero sT]; exact ε0K.map_zero.symm)
       (htm c) fun _ _ g₁ g₂ => by
         rw [tmul_add, map_add lε, g₁, g₂, map_add mF, map_add sT]; exact (ε0K.map_add _ _).symm)
@@ -7154,7 +7159,7 @@ private theorem p1p {A R : Type u} [CommRing A] [Nontrivial A] [CommRing R] [Alg
   have hpe : PureExactDifference B := by
     refine ⟨fun N _ _ u v huv => ?_, le_antisymm ?_ ?_, le_antisymm ?_ ?_⟩
     · have hr : ∀ t : N ⊗[A] A, lTensor N h6 (lTensor N (linearMap A (B.obj 0)) t) = t :=
-        fun t => induction_on t (by rw [map_zero, map_zero])
+        fun t => tpInd t (by rw [map_zero, map_zero])
           (fun n a => congrArg (n ⊗ₜ[A] ·) (hret a))
           (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
       rw [← hr u, ← hr v, huv]
@@ -7185,7 +7190,7 @@ private theorem p1p {A R : Type u} [CommRing A] [Nontrivial A] [CommRing R] [Alg
     fun φ u v huv => by
       let : Algebra (B.obj 0) (B.obj 1) := φ.toAlgebra
       refine bijective_iff_has_inverse.mpr ⟨fun y => (1 : B.obj 0) ⊗ₜ (v * y),
-        fun t => induction_on t (by dsimp only; rw [map_zero, mul_zero, tmul_zero])
+        fun t => tpInd t (by dsimp only; rw [map_zero, mul_zero, tmul_zero])
           (fun r y => by
             change (1 : B.obj 0) ⊗ₜ (v * (y * (u * φ r))) = r ⊗ₜ y
             rw [show v * (y * (u * φ r)) = r • y by
@@ -7216,7 +7221,7 @@ private theorem p1p {A R : Type u} [CommRing A] [Nontrivial A] [CommRing R] [Alg
     ((effectiveDescent_iff_unit_counit_isIso B).mp heff).2
   let ε0 := ((descentAdjunction B).counit.app M).app 0
   have hsurj_ε : Surjective ε0 := ((p0s _).mp inferInstance).2
-  obtain ⟨t, ht⟩ := hsurj_ε (1 : R); have ht0 : ε0 t = 0 := induction_on t (ε0.map_zero)
+  obtain ⟨t, ht⟩ := hsurj_ε (1 : R); have ht0 : ε0 t = 0 := tpInd t (ε0.map_zero)
       (fun s b => by
         have hs0 : (s : globalSectionsSubmodule M).1 = 0 := h4 s
         change b • (s : globalSectionsSubmodule M).1 = 0; rw [hs0, smul_zero])
@@ -7363,7 +7368,7 @@ theorem firstOrderJetPolyQuot_nonempty_algEquiv (A : Type u) [CommRing A] :
       rw [add_zero, zero_add, derivative_X, map_one, one_mul]
       change mk (X ⊗ₜ 1) + mk (1 ⊗ₜ X - X ⊗ₜ 1) = _; rw [← map_add, add_sub_cancel])
     obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective q
-    refine induction_on t (by simp only [map_zero]) (fun p r => ?_)
+    refine tpInd t (by simp only [map_zero]) (fun p r => ?_)
       (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
     rw [show (p ⊗ₜ[A] r : Polynomial A ⊗[A] Polynomial A) = (p ⊗ₜ 1) * (1 ⊗ₜ r) from
       (congrArg₂ (· ⊗ₜ ·) (mul_one p).symm (one_mul r).symm).trans
@@ -7480,7 +7485,7 @@ theorem augmentedConeAlg_effectiveDescent {A B₀ : Type u} [CommRing A] [CommRi
     ⟨fun N _ _ u v huv => by
       let rL : B.obj 0 →ₗ[A] A := ρ.toLinearMap
       have hr : ∀ t : N ⊗[A] A, lTensor N rL (lTensor N (linearMap A (B.obj 0)) t) = t := fun t =>
-        induction_on t (by rw [map_zero, map_zero]) (fun n a => congrArg (n ⊗ₜ ·) (ρ.commutes a))
+        tpInd t (by rw [map_zero, map_zero]) (fun n a => congrArg (n ⊗ₜ ·) (ρ.commutes a))
           (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
       rw [← hr u, ← hr v, huv],
      le_antisymm (fun b hb => ⟨ρ b, (sub_eq_zero.mp (congrArg (fun p : AugmentedFiberProd ρ =>
@@ -7508,7 +7513,7 @@ theorem augmentedConeAlg_effectiveDescent {A B₀ : Type u} [CommRing A] [CommRi
       (fun a b p => smul_add (s2 p) a b)
       (fun (b : B.obj 0) u p => by change s2 p • (b • u) = (b * s2 p) • u; rw [mul_comm, mul_smul])
     have hkl : ∀ c : B₀, ρ c = 0 → ∀ m, B.d0 c • M.d0 m = B.d0 c • M.d1 m := fun c hc m => by
-      have hg : ∀ t, B.d0 c • φ1 t = B.d0 c • M.d1 (M.s0 (φ1 t)) := fun t => induction_on t
+      have hg : ∀ t, B.d0 c • φ1 t = B.d0 c • M.d1 (M.s0 (φ1 t)) := fun t => tpInd t
         (by simp only [map_zero, smul_zero])
         (fun u p => by
           change B.d0 c • (p • M.d1 u) = B.d0 c • M.d1 (M.s0 (p • M.d1 u))
@@ -7521,7 +7526,7 @@ theorem augmentedConeAlg_effectiveDescent {A B₀ : Type u} [CommRing A] [CommRi
     refine ⟨qT.comp φ1.symm.toAddMonoidHom, fun p z => by
         change qT (φ1.symm (p • z)) = _; rw [φ1.symm.map_smul]
         let : Module (B.obj 1) (M.obj 0 ⊗[B.obj 0] B.obj 1) := rtMod _ _ _
-        exact @induction_on _ _ _ _ _ _ _ _ (fun t => qT (p • t) = s2 p • qT t) (φ1.symm z)
+        exact @tpInd _ _ _ _ _ _ _ _ (fun t => qT (p • t) = s2 p • qT t) (φ1.symm z)
           (by rw [smul_zero, map_zero, smul_zero])
           (fun u p' => mul_smul (s2 p) (s2 p') u)
           fun _ _ h₁ h₂ => by rw [smul_add, map_add, map_add, smul_add, h₁, h₂],
@@ -7530,7 +7535,7 @@ theorem augmentedConeAlg_effectiveDescent {A B₀ : Type u} [CommRing A] [CommRi
           ((φ1.apply_symm_apply _).trans (one_smul _ _).symm)]; exact one_smul (B.obj 0) u,
       fun m => by
         have hg : ∀ t, M.d0 (qT t) - M.d0 (M.s0 (φ1 t)) = M.d1 (qT t) - φ1 t := fun t =>
-          induction_on t (by simp only [map_zero, sub_self])
+          tpInd t (by simp only [map_zero, sub_self])
             (fun u p => by
               let p' : AugmentedFiberProd ρ := p
               change M.d0 (s2 p • u) - M.d0 (M.s0 (p • M.d1 u)) = M.d1 (s2 p • u) - p • M.d1 u
@@ -7562,7 +7567,7 @@ theorem augmentedConeAlg_effectiveDescent {A B₀ : Type u} [CommRing A] [CommRi
         rw [this, smul_tmul]; exact congrArg (_ ⊗ₜ[A] ·) (smul_def (ρ b) (s2 p)))
   let h3 := iT.comp (φ0.symm.toAddMonoidHom.comp M.d1.toAddMonoidHom)
   let ε0 := ((descentAdjunction B).counit.app M).app 0
-  refine bijective_iff_has_inverse.mpr ⟨h3, fun t => induction_on t
+  refine bijective_iff_has_inverse.mpr ⟨h3, fun t => tpInd t
       ((congrArg h3 ε0.map_zero).trans (map_zero h3))
       (fun s b => by
         let s' : globalSectionsSubmodule M := s
@@ -7577,7 +7582,7 @@ theorem augmentedConeAlg_effectiveDescent {A B₀ : Type u} [CommRing A] [CommRi
       (fun x y h₁ h₂ => ((congrArg h3 (ε0.map_add x y)).trans (map_add h3 _ _)).trans
         (congrArg₂ (· + ·) h₁ h₂)),
     fun m => by
-      have hg : ∀ t, ε0 (iT t) = q2 (φ0 t) := fun t => induction_on t
+      have hg : ∀ t, ε0 (iT t) = q2 (φ0 t) := fun t => tpInd t
         ((congrArg ε0 (map_zero iT)).trans (ε0.map_zero.trans
           ((congrArg q2 (map_zero φ0)).trans (map_zero q2)).symm))
         (fun u p => (p0c M 0 (P u) (s2 p)).trans
@@ -7756,7 +7761,7 @@ theorem digraphAlg_effectiveDescent_iff_isOrientedSpanningTree (A : Type u) [Com
       · let ev0 : B.obj 0 →ₗ[A] A :=
           { toFun := fun f => f v₀, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
         have hr : ∀ t : N ⊗[A] A, lTensor N ev0 (lTensor N (linearMap A (B.obj 0)) t) = t :=
-          fun t => induction_on t (by simp only [map_zero]) (fun _ _ => rfl)
+          fun t => tpInd t (by simp only [map_zero]) (fun _ _ => rfl)
             (fun _ _ h₁ h₂ => by simp only [map_add, h₁, h₂])
         rw [← hr u, ← hr v, huv]
       · rintro _ ⟨a, rfl⟩; change B.d1 (algebraMap A _ a) - B.d0 (algebraMap A _ a) = 0
@@ -7872,7 +7877,7 @@ theorem digraphAlg_effectiveDescent_iff_isOrientedSpanningTree (A : Type u) [Com
         ⟨fun q => hn (φ.symm q.1), fun x => Subtype.ext ?_, fun q => Subtype.ext ?_⟩),
         fun _ => rfl⟩
       · have hsm : ∀ (y : B.obj 1) t, hn (y • t) = p2 y e • hn t := fun y t =>
-          induction_on t (by rw [smul_zero, map_zero, smul_zero])
+          tpInd t (by rw [smul_zero, map_zero, smul_zero])
             (fun m y' => Subtype.ext (mul_smul (p2 y e) (p2 y' e) (ev v • m)))
             (fun _ _ h₁ h₂ => by rw [smul_add, map_add, map_add, smul_add, h₁, h₂])
         have hφ : φ.symm (mδ x.1) = x.1 ⊗ₜ[B.obj 0] 1 :=
@@ -7881,7 +7886,7 @@ theorem digraphAlg_effectiveDescent_iff_isOrientedSpanningTree (A : Type u) [Com
         change p2 (fe e) e • ((1 : A) • (ev v • x.1)) = x.1
         rw [show p2 (fe e) e = 1 from Pi.single_eq_same _ _, one_smul, one_smul]; exact x.2
       · have hg : ∀ t, (up (hn t)).1 = fe e • φ t := fun t =>
-          induction_on t (by simp only [map_zero, smul_zero]; rfl)
+          tpInd t (by simp only [map_zero, smul_zero]; rfl)
             (fun m y => by
               change fe e • mδ (algebraMap A (B.obj 0) (p2 y e) • (ev v • m)) = fe e • (y • mδ m)
               rw [map_smulₛₗ mδ, map_smulₛₗ mδ, ← mul_smul, ← mul_smul, ← mul_smul]
@@ -7904,7 +7909,7 @@ theorem digraphAlg_effectiveDescent_iff_isOrientedSpanningTree (A : Type u) [Com
       let φ0 := ofBijective (linSemi B.d0.toRingHom M.d0) (M.isCocartesian deltaMap0)
       have hr : ∀ z, fv v • z = fv v • M.d0 (M.s0 z) := fun z => by
         rw [← φ0.apply_symm_apply z]
-        exact induction_on (φ0.symm z) (by simp only [map_zero, smul_zero])
+        exact tpInd (φ0.symm z) (by simp only [map_zero, smul_zero])
           (fun u y => by
             change fv v • (y • M.d0 u) = fv v • M.d0 (M.s0 (y • M.d0 u))
             rw [map_smulₛₗ M.s0, M.s0_d0, map_smulₛₗ M.d0, ← mul_smul, ← mul_smul]
@@ -7978,7 +7983,7 @@ theorem digraphAlg_effectiveDescent_iff_isOrientedSpanningTree (A : Type u) [Com
     let ε0A : ((globalSectionsFunctor B).obj M ⊗[A] B.obj 0) →+ M.obj 0 :=
       (((descentAdjunction B).counit.app M).app 0).toAddMonoidHom
     refine bijective_iff_has_inverse.mpr ⟨u6, fun t => ?_, fun m => ?_⟩
-    · change u6 (ε0A t) = t; refine induction_on t (by rw [map_zero, map_zero]) (fun s f => ?_)
+    · change u6 (ε0A t) = t; refine tpInd t (by rw [map_zero, map_zero]) (fun s f => ?_)
         (fun _ _ h₁ h₂ => by rw [map_add, map_add, h₁, h₂])
       let s' : globalSectionsSubmodule M := s; change u6 (ε0A (s ⊗ₜ[A] f)) = s ⊗ₜ[A] f
       rw [show ε0A (s ⊗ₜ[A] f) = f • s'.1 from
