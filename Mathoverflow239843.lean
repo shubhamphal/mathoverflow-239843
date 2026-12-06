@@ -80,7 +80,7 @@ open CategoryTheory
 open Function (Bijective Injective Surjective Exact bijective_iff_has_inverse)
 open TensorProduct (tmul_add add_tmul tmul_zero zero_tmul smul_tmul smul_tmul'
   tmul_smul tmul_sub sum_tmul tmul_sum lid rid lid_tmul rid_tmul sub_tmul)
-@[elab_as_elim] private theorem tpInd {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
+@[elab_as_elim] private theorem tpInd {R : Type*} [CommSemiring R] {M N : Type*} [AddCommMonoid M]
   [AddCommMonoid N] [Module R M] [Module R N] {motive : TensorProduct R M N → Prop}
   (z : TensorProduct R M N) (_ : motive 0) (htm : ∀ x y, motive (TensorProduct.tmul R x y))
   (hadd : ∀ x y, motive x → motive y → motive (x + y)) : motive z :=
@@ -3756,22 +3756,22 @@ theorem faithfullyFlatNonIsoCosk0_effectiveDescent :
       eq_zero_iff_mem.mp (by
         rw [map_prod]; exact (hΦs (zero_le K)).symm.trans (hK K le_rfl))
     have hk : ∀ p ∈ Ideal.span {p : MvPolynomial ℕ ℤ | ∃ n, p = MvPolynomial.X n ^ 2},
-        ∀ d : ℕ →₀ ℕ, (∀ n, d n ≤ 1) → MvPolynomial.coeff d p = 0 := fun p => span_induction
-      (p := fun p _ => ∀ d, (∀ n, d n ≤ 1) → MvPolynomial.coeff d p = 0)
+        ∀ d : ℕ →₀ ℕ, (∀ n, d n ≤ 1) → p.coeff d = 0 := fun p => span_induction
+      (p := fun p _ => ∀ d, (∀ n, d n ≤ 1) → p.coeff d = 0)
       (by rintro _ ⟨n, rfl⟩ d hd
           rw [sq, MvPolynomial.X, monomial_mul, one_mul, ← single_add,
             coeff_monomial]; split_ifs with he
           · have := hd n; rw [← he, single_eq_same] at this; omega
           · rfl)
-      (fun d _ => coeff_zero d)
+      (fun d _ => by simp)
       (fun _ _ _ _ h₁ h₂ d hd => by rw [coeff_add, h₁ d hd, h₂ d hd, add_zero])
       (fun _ _ _ h₁ d hd => by
         rw [smul_eq_mul, coeff_mul]; exact sum_eq_zero fun ab hab => by
           rw [h₁ ab.2 fun n => by
             have := hd n; rw [← mem_antidiagonal.mp hab, Finsupp.add_apply] at this; omega,
             mul_zero])
-    have hc1 : ∀ m, MvPolynomial.coeff ((Ico 0 m).sum fun i => single i 1)
-        (∏ i ∈ Ico 0 m, (MvPolynomial.X i : MvPolynomial ℕ ℤ)) = 1 := fun m => by
+    have hc1 : ∀ m, (∏ i ∈ Ico 0 m, (MvPolynomial.X i : MvPolynomial ℕ ℤ)).coeff
+        ((Ico 0 m).sum fun i => single i 1) = 1 := fun m => by
       induction m with
       | zero => simp only [Ico_self, sum_empty, prod_empty, coeff_one, if_true]
       | succ m ih => rw [sum_Ico_succ_top (zero_le m),
