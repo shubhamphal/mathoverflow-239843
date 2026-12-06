@@ -6,6 +6,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 @[expose] public section
+set_option maxSynthPendingDepth 3
 namespace Mathoverflow239843
 open CategoryTheory
 open Function (Bijective Injective Surjective Exact)
@@ -817,8 +818,7 @@ abbrev SqZeroChainMod : Type := (ℕ →₀ SqZeroCountableRing) ⧸ span SqZero
 abbrev FaithfullyFlatCosk0Alg : Type := TrivSqZeroExt SqZeroCountableRing SqZeroChainMod
 theorem faithfullyFlatNonIsoCosk0_effectiveDescent : EffectiveDescent (cosk0 SqZeroCountableRing
   FaithfullyFlatCosk0Alg) ∧ Module.FaithfullyFlat SqZeroCountableRing FaithfullyFlatCosk0Alg ∧ ¬
-  Surjective (@algebraMap SqZeroCountableRing FaithfullyFlatCosk0Alg _
-    (inferInstance : CommRing FaithfullyFlatCosk0Alg).toSemiring _) ∧ (cosk0 SqZeroCountableRing
+  Surjective (algebraMap SqZeroCountableRing FaithfullyFlatCosk0Alg) ∧ (cosk0 SqZeroCountableRing
   FaithfullyFlatCosk0Alg).d0 ≠ (cosk0 SqZeroCountableRing FaithfullyFlatCosk0Alg).d1 := by sorry
 theorem finiteDimensional_effectiveDescent_iff {k : Type u} [Field k] (B : TruncCosimplicialAlg k)
   [Finite k (B.obj 0)] : EffectiveDescent B ↔ Finite k (B.obj 1) ∧ ker (diffMap B) = range

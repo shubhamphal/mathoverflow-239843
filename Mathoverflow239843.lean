@@ -3757,13 +3757,13 @@ theorem faithfullyFlatNonIsoCosk0_effectiveDescent :
         rw [map_prod]; exact (hΦs (zero_le K)).symm.trans (hK K le_rfl))
     have hk : ∀ p ∈ Ideal.span {p : MvPolynomial ℕ ℤ | ∃ n, p = MvPolynomial.X n ^ 2},
         ∀ d : ℕ →₀ ℕ, (∀ n, d n ≤ 1) → p.coeff d = 0 := fun p => span_induction
-      (p := fun p _ => ∀ d, (∀ n, d n ≤ 1) → p.coeff d = 0)
+      (p := fun (p : MvPolynomial ℕ ℤ) _ => ∀ d : ℕ →₀ ℕ, (∀ n, d n ≤ 1) → p.coeff d = 0)
       (by rintro _ ⟨n, rfl⟩ d hd
           rw [sq, MvPolynomial.X, monomial_mul, one_mul, ← single_add,
             coeff_monomial]; split_ifs with he
           · have := hd n; rw [← he, single_eq_same] at this; omega
           · rfl)
-      (fun d _ => by simp)
+      (fun _ _ => rfl)
       (fun _ _ _ _ h₁ h₂ d hd => by rw [coeff_add, h₁ d hd, h₂ d hd, add_zero])
       (fun _ _ _ h₁ d hd => by
         rw [smul_eq_mul, coeff_mul]; exact sum_eq_zero fun ab hab => by
